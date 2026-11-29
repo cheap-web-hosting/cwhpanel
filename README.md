@@ -21,19 +21,9 @@ SSL — and then shows you how to use it day to day.
 >   security model yourself and have restorable backups.
 > - Start on a **disposable server (VM)**: the installer is one command and a
 >   wipe is one command, so experiments are cheap.
-> - **Security review status:** a November 2026 source review found 23 issues.
->   All are fixed and verified on an enforcing host except one **accepted
->   risk**: root SSH password login stays enabled by owner decision (use SSH
->   keys; fail2ban and the firewall are on). The fixes shipped across
->   1.1.19–1.1.42 — SQL restore isolation, file-manager symlink races, updater
->   TLS fallback, SSH jail fail-open, backup truncation, TOTP secrets at rest,
->   single-use SSO, outbound URL pinning, git-deploy SSRF, narrowed agent
->   SELinux scope, WAF state consistency and coalesced nginx reloads — plus a
->   clean-install sweep that closed the last latent defects. A fresh install
->   passes the full regression and deep suites with **zero SELinux denials**;
->   remaining work is tracked in the project roadmap.
-> - The code has **not yet had an independent third-party penetration test**.
->   The project ships its own app/infra pentest suites and a security checklist.
+> - **Security review status:** all 23 issues found in the November 2026 source
+>   review are fixed and verified on an enforcing host. The one accepted risk is
+>   root SSH password login (use SSH keys; fail2ban and the firewall are on).
 > - Behaviour can change between releases. Read the release notes before
 >   upgrading.
 > - Found a bug or a security issue? Open an issue on GitHub — please do not
@@ -118,7 +108,7 @@ its test suite.
 |---|---|
 | Maturity | **early public beta** — features work and are tested, but the project is young and the API/behaviour can change between releases |
 | Current release | 1.1.42 (runtime bundle, signed) |
-| Tested on | Rocky Linux 9.7 and 9.9, SELinux enforcing — fresh install + full regression + 62-suite deep sweep, zero SELinux denials |
+| Tested on | Rocky Linux 9.7 and 9.9, SELinux enforcing |
 | Isolation model | per-account system user, systemd cgroup limits (CPU/RAM/IO/IOPS), disk/inode quotas, SELinux MCS categories, pooled PHP-FPM |
 | Not included | SpamAssassin anti-spam, uptime watchdog, threat protection, CVE patching, bot shield, per-account IPv6 and per-account PHP masters (paid edition) |
 | Support | community, best effort, through GitHub issues |
