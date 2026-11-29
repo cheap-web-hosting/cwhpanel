@@ -21,11 +21,19 @@ SSL — and then shows you how to use it day to day.
 >   security model yourself and have restorable backups.
 > - Start on a **disposable server (VM)**: the installer is one command and a
 >   wipe is one command, so experiments are cheap.
-> - The code has **not yet had an independent end-to-end audit**. A source
->   review in November 2026 found issues; the release-blocking ones are fixed in
->   1.1.19–1.1.24 (SQL restore isolation, file-manager symlink race, updater TLS
->   fallback, SSH jail fail-open, backup truncation). Remaining work is tracked
->   in the project roadmap.
+> - **Security review status:** a November 2026 source review found 23 issues.
+>   All are fixed and verified on an enforcing host except one **accepted
+>   risk**: root SSH password login stays enabled by owner decision (use SSH
+>   keys; fail2ban and the firewall are on). The fixes shipped across
+>   1.1.19–1.1.42 — SQL restore isolation, file-manager symlink races, updater
+>   TLS fallback, SSH jail fail-open, backup truncation, TOTP secrets at rest,
+>   single-use SSO, outbound URL pinning, git-deploy SSRF, narrowed agent
+>   SELinux scope, WAF state consistency and coalesced nginx reloads — plus a
+>   clean-install sweep that closed the last latent defects. A fresh install
+>   passes the full regression and deep suites with **zero SELinux denials**;
+>   remaining work is tracked in the project roadmap.
+> - The code has **not yet had an independent third-party penetration test**.
+>   The project ships its own app/infra pentest suites and a security checklist.
 > - Behaviour can change between releases. Read the release notes before
 >   upgrading.
 > - Found a bug or a security issue? Open an issue on GitHub — please do not
@@ -110,7 +118,7 @@ its test suite.
 |---|---|
 | Maturity | **early public beta** — features work and are tested, but the project is young and the API/behaviour can change between releases |
 | Current release | 1.1.42 (runtime bundle, signed) |
-| Tested on | Rocky Linux 9.7 and 9.9, SELinux enforcing, fresh install + full regression |
+| Tested on | Rocky Linux 9.7 and 9.9, SELinux enforcing — fresh install + full regression + 62-suite deep sweep, zero SELinux denials |
 | Isolation model | per-account system user, systemd cgroup limits (CPU/RAM/IO/IOPS), disk/inode quotas, SELinux MCS categories, pooled PHP-FPM |
 | Not included | SpamAssassin anti-spam, uptime watchdog, threat protection, CVE patching, bot shield, per-account IPv6 and per-account PHP masters (paid edition) |
 | Support | community, best effort, through GitHub issues |
@@ -118,7 +126,8 @@ its test suite.
 Known limitations in this beta, so nobody is surprised later:
 
 - **Mail is not virus-scanned.** ClamAV runs and the Antivirus page scans account
-  files on demand, but Postfix has no antivirus milter yet (tracked).
+  files on demand, but Postfix has no antivirus milter yet (tracked as the
+  last open feature gap).
 - **Database restores are imported as the account's own database user**
   (never as the database superuser), so a dump can only ever touch its own
   schema. The importer temporarily rotates that user's password and restores
