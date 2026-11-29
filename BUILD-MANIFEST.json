@@ -1,9 +1,9 @@
 {
-  "tag": "v1.1.42",
-  "commit": "3b8f0fa6275702a1ee7d1b5cd5e952d48a35a24f",
-  "version": "1.1.42",
+  "tag": "v1.1.43",
+  "commit": "fa20be2a71b3d2f7500635a9fe3e91f6cf2baf0a",
+  "version": "1.1.43",
   "agent_sha256": "151b8f6ac0b157917ef715538189c995d7899209ee201f6662082da0d8eea5eb",
   "selinux_modules_sha256": "28d226191e46f9603884737ab1ff00f3b68c3845b3be75dec6c491a9b401a8b4",
-  "built_at": "2026-11-29T03:06:43Z",
+  "built_at": "2026-11-29T15:18:40Z",
   "builder_host": "jarvis.myownhost.ovh"
 }

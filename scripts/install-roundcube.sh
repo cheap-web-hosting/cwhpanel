@@ -154,6 +154,15 @@ chmod 750 "$RC_DATA" "$RC_DATA/temp" "$RC_DATA/logs"
 
 # The tarball can carry its own security.selinux xattrs (admin_home_t), which
 # httpd_t cannot read; reset to the fcontext labels before serving.
+# The distro fcontext covers /var/lib/roundcubemail, not our /var/lib/roundcube
+# data dir; without this the SSO plugin cannot consume its nonce (httpd_t).
+if command -v semanage >/dev/null 2>&1; then
+    if semanage fcontext -l 2>/dev/null | grep -qF '/var/lib/roundcube(/.*)?'; then
+        semanage fcontext -m -t httpd_var_lib_t '/var/lib/roundcube(/.*)?' >/dev/null 2>&1 || true
+    else
+        semanage fcontext -a -t httpd_var_lib_t '/var/lib/roundcube(/.*)?' >/dev/null 2>&1 || true
+    fi
+fi
 restorecon -R /usr/share/roundcubemail /var/lib/roundcube >/dev/null 2>&1 || true
 
 log "Roundcube installed. Serve it via nginx at /roundcube/ (see deploy/nginx-panel.conf.example)."

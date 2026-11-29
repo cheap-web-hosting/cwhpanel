@@ -37,6 +37,7 @@ JAIL_PATHS=(
   '/jail/[^/]+/sbin'
 )
 
+RC_DATA_PATH='/var/lib/roundcube(/.*)?'
 SOCK_PATH='/var/run/cwhpanel(/.*)?'
 AGENT_EXEC_PATH='/usr/local/sbin/cwhpanel-agent'
 PORT_TYPE='cwhpanel_worker_port_t'
@@ -117,6 +118,7 @@ unload() {
     for p in "${JAIL_PATHS[@]}"; do
       semanage fcontext -d "$p" >/dev/null 2>&1 || true
     done
+    semanage fcontext -d "$RC_DATA_PATH" >/dev/null 2>&1 || true
     semanage fcontext -d "$SOCK_PATH" >/dev/null 2>&1 || true
     semanage fcontext -d "$AGENT_EXEC_PATH" >/dev/null 2>&1 || true
   }
