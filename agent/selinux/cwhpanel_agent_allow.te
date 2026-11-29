@@ -112,6 +112,9 @@ require {
 	type hostname_exec_t;
 	type init_var_lib_t;
 	type systemd_logind_var_lib_t;
+	type user_tmp_t;
+	type session_dbusd_tmp_t;
+	type unconfined_t;
 	type dovecot_t;
 	type bin_t;
 	type cwhpanel_agent_sock_t;
@@ -643,3 +646,25 @@ allow cwhpanel_agent_t init_var_lib_t:dir search;
 allow cwhpanel_agent_t dovecot_t:unix_stream_socket connectto;
 # stale linger file removal (user.delete fallback): /var/lib/systemd/linger
 allow cwhpanel_agent_t systemd_logind_var_lib_t:dir { search write remove_name };
+
+# ---- remaining 2026-11-28 AVC sweep --------------------------------------
+# The cron wrapper stats $XDG_RUNTIME_DIR/systemd/private (user_tmp_t) before
+# routing a run-now job into the account slice. A denied stat silently fell
+# back to UNSLICED execution, losing the account's cgroup caps.
+allow cwhpanel_agent_t user_tmp_t:sock_file { getattr read write };
+# userdel -r removes a home's tmp/ directory; a scratch/unrelabeled one can
+# still carry user_tmp_t and the recursive remove failed on it.
+allow cwhpanel_agent_t user_tmp_t:dir rmdir;
+# Expected probes (access stays DENIED, only the audit noise is suppressed):
+# PHP opcache hugepage mapping from app setup CLIs, and dnf-utils'
+# needs-restarting TTY ioctls (TCGETS) on /proc/stat + its own binary.
+dontaudit cwhpanel_agent_t hugetlbfs_t:file write;
+dontaudit cwhpanel_agent_t proc_t:file ioctl;
+dontaudit cwhpanel_agent_t debuginfo_exec_t:file ioctl;
+# The cron wrapper's run-now path connects to the account's user manager
+# (systemd --user, unconfined_t) through /run/user/<uid>/systemd/private and
+# its session bus. Without these the scope start failed and the wrapper
+# reported the bus error as the job's exit code (command never ran).
+allow cwhpanel_agent_t unconfined_t:unix_stream_socket connectto;
+allow cwhpanel_agent_t session_dbusd_tmp_t:sock_file write;
+allow cwhpanel_agent_t unconfined_t:system { start status };

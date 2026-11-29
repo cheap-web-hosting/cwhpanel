@@ -20,6 +20,10 @@ Group=root
 # spawn (nginx -t, php-fpm -t, etc.).
 RuntimeDirectory=cwhpanel
 RuntimeDirectoryMode=0755
+# Keep /run/cwhpanel across restarts: init_t cannot remove the dir once
+# the policy labels it cwhpanel_agent_sock_t, and the agent already removes a
+# stale socket itself at startup.
+RuntimeDirectoryPreserve=yes
 # NOTE: no PrivateTmp / ProtectKernelTunables / ProtectKernelModules here — every
 # one of those implies a private mount namespace, and the agent performs jail
 # bind mounts that MUST be visible in the host mount namespace (sshd, not the

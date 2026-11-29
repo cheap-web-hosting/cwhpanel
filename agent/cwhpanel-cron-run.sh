@@ -44,7 +44,11 @@ if [ -z "${CWH_CRON_SLICED:-}" ] && command -v systemd-run >/dev/null 2>&1; then
     # Distinguish a failed scope START (user manager down/empty) from the
     # inner command's own exit code: only a start failure falls back to
     # direct execution.
-    if [ "$SD_RC" -ne 0 ] && printf '%s' "$OUT" | grep -q 'Failed to start transient'; then
+    # Pre-execution client errors (bus/manager unavailable) must fall back to
+    # direct execution: the command never ran, so reporting the error as its
+    # exit code would silently drop the job. A command's own failure exits
+    # non-zero WITHOUT these markers and keeps its real output/status.
+    if [ "$SD_RC" -ne 0 ] && printf '%s' "$OUT" | grep -qE 'Failed to (start transient|connect to bus|execute)|Connection refused|Bus connection failed'; then
       SLICED=0
     else
       SLICED=1
