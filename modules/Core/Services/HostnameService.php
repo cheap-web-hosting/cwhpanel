@@ -275,7 +275,6 @@ class HostnameService
             app('logger')->warning('opendkim signing-table sync failed: ' . $e->getMessage());
         }
         // Also ensure the opendkim key dir is always accessible.
-        @chmod('/etc/cwhpanel/dkim', 0755);
     }
 
     /**
