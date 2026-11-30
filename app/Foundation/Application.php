@@ -153,7 +153,11 @@ class Application
                 }
             }
 
-            $route = $this->router->match($request->method(), $request->path());
+            // HEAD must mirror GET (RFC 9110): routes are registered for GET,
+            // and matching the raw method made every HEAD probe 404 (scanners
+            // and uptime checks reported valid pages as missing).
+            $routeMethod = $request->method() === 'HEAD' ? 'GET' : $request->method();
+            $route = $this->router->match($routeMethod, $request->path());
 
             if ($route === null) {
                 if ($request->wantsJson()) {
@@ -244,9 +248,16 @@ class Application
         $adminPort = (int) $this->config->get('app.admin_port', 8443);
         $path = ltrim($request->path(), '/');
 
-        // Misconfiguration guard: if the admin port collides with the public
+        // Misconfiguration guard: if the admin port collides with the PUBLIC
         // port, split is a no-op (avoiding a redirect loop between the two).
-        if ($adminPort === $port) {
+        // Compare against APP_URL's port, not the current request port: the
+        // latter equals the admin port on every admin-port request, which
+        // silently disabled the admin->public bounce (customer paths and the
+        // customer login were served on 8443).
+        $appUrl = (string) $this->config->get('app.url');
+        $publicPort = (int) (parse_url($appUrl, PHP_URL_PORT)
+            ?: (str_starts_with($appUrl, 'https') ? 443 : 80));
+        if ($adminPort === $publicPort) {
             return null;
         }
 
