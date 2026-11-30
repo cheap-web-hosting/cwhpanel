@@ -1,0 +1,449 @@
+{
+    "bomFormat": "CycloneDX",
+    "specVersion": "1.6",
+    "serialNumber": "urn:uuid:4b81d04a-b76e-590f-bebb-20eb85a1077a",
+    "version": 1,
+    "metadata": {
+        "timestamp": "2026-11-30T02:42:18Z",
+        "tools": {
+            "components": [
+                {
+                    "type": "application",
+                    "name": "build-sbom.php",
+                    "version": "1.0.0",
+                    "purl": "pkg:generic/cwhpanel-build-sbom@1.0.0"
+                }
+            ]
+        },
+        "component": {
+            "type": "application",
+            "bom-ref": "pkg:github/cheap-web-hosting/cwhpanel@v1.1.44",
+            "name": "cwhpanel",
+            "version": "1.1.44",
+            "description": "Modular Linux web hosting control panel (admin + customer panels).",
+            "purl": "pkg:github/cheap-web-hosting/cwhpanel@v1.1.44",
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/cheap-web-hosting/cwhpanel"
+                }
+            ],
+            "licenses": [
+                {
+                    "license": {
+                        "name": "Proprietary (free to use)"
+                    }
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:tag",
+                    "value": "v1.1.44"
+                },
+                {
+                    "name": "cwhpanel:commit",
+                    "value": "1054128a36b629f2fa0fcf17c47816459e3e7b40"
+                }
+            ]
+        }
+    },
+    "components": [
+        {
+            "type": "application",
+            "bom-ref": "pkg:generic/cwhpanel-agent@1.1.44",
+            "name": "cwhpanel-agent",
+            "version": "1.1.44",
+            "purl": "pkg:generic/cwhpanel-agent@1.1.44",
+            "scope": "required",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "151b8f6ac0b157917ef715538189c995d7899209ee201f6662082da0d8eea5eb"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:built-from",
+                    "value": "v1.1.44 (1054128a36b629f2fa0fcf17c47816459e3e7b40)"
+                },
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "release artifact"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:cargo/itoa@1.0.18",
+            "name": "itoa",
+            "version": "1.0.18",
+            "purl": "pkg:cargo/itoa@1.0.18",
+            "scope": "required",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "release artifact"
+                },
+                {
+                    "name": "cwhpanel:ecosystem",
+                    "value": "cargo"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:cargo/libc@0.2.189",
+            "name": "libc",
+            "version": "0.2.189",
+            "purl": "pkg:cargo/libc@0.2.189",
+            "scope": "required",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "release artifact"
+                },
+                {
+                    "name": "cwhpanel:ecosystem",
+                    "value": "cargo"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:cargo/memchr@2.8.3",
+            "name": "memchr",
+            "version": "2.8.3",
+            "purl": "pkg:cargo/memchr@2.8.3",
+            "scope": "required",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "release artifact"
+                },
+                {
+                    "name": "cwhpanel:ecosystem",
+                    "value": "cargo"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:cargo/proc-macro2@1.0.107",
+            "name": "proc-macro2",
+            "version": "1.0.107",
+            "purl": "pkg:cargo/proc-macro2@1.0.107",
+            "scope": "required",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "release artifact"
+                },
+                {
+                    "name": "cwhpanel:ecosystem",
+                    "value": "cargo"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:cargo/quote@1.0.47",
+            "name": "quote",
+            "version": "1.0.47",
+            "purl": "pkg:cargo/quote@1.0.47",
+            "scope": "required",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "release artifact"
+                },
+                {
+                    "name": "cwhpanel:ecosystem",
+                    "value": "cargo"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:cargo/serde@1.0.229",
+            "name": "serde",
+            "version": "1.0.229",
+            "purl": "pkg:cargo/serde@1.0.229",
+            "scope": "required",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "release artifact"
+                },
+                {
+                    "name": "cwhpanel:ecosystem",
+                    "value": "cargo"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:cargo/serde_core@1.0.229",
+            "name": "serde_core",
+            "version": "1.0.229",
+            "purl": "pkg:cargo/serde_core@1.0.229",
+            "scope": "required",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "release artifact"
+                },
+                {
+                    "name": "cwhpanel:ecosystem",
+                    "value": "cargo"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:cargo/serde_derive@1.0.229",
+            "name": "serde_derive",
+            "version": "1.0.229",
+            "purl": "pkg:cargo/serde_derive@1.0.229",
+            "scope": "required",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "release artifact"
+                },
+                {
+                    "name": "cwhpanel:ecosystem",
+                    "value": "cargo"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:cargo/serde_json@1.0.151",
+            "name": "serde_json",
+            "version": "1.0.151",
+            "purl": "pkg:cargo/serde_json@1.0.151",
+            "scope": "required",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "c841b55ecdae098c80dcae9cf767f6f8a0c2cdb3416bbef72181df4d0fe73f14"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "release artifact"
+                },
+                {
+                    "name": "cwhpanel:ecosystem",
+                    "value": "cargo"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:cargo/syn@3.0.4",
+            "name": "syn",
+            "version": "3.0.4",
+            "purl": "pkg:cargo/syn@3.0.4",
+            "scope": "required",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "e6275cddf4610d1775e6d1fe9469b2e77d0f39fd98fb7450901b821e0c53649f"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "release artifact"
+                },
+                {
+                    "name": "cwhpanel:ecosystem",
+                    "value": "cargo"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:cargo/unicode-ident@1.0.24",
+            "name": "unicode-ident",
+            "version": "1.0.24",
+            "purl": "pkg:cargo/unicode-ident@1.0.24",
+            "scope": "required",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "release artifact"
+                },
+                {
+                    "name": "cwhpanel:ecosystem",
+                    "value": "cargo"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:cargo/zmij@1.0.23",
+            "name": "zmij",
+            "version": "1.0.23",
+            "purl": "pkg:cargo/zmij@1.0.23",
+            "scope": "required",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "release artifact"
+                },
+                {
+                    "name": "cwhpanel:ecosystem",
+                    "value": "cargo"
+                }
+            ]
+        },
+        {
+            "type": "application",
+            "bom-ref": "pkg:generic/roundcube@1.6.21",
+            "name": "Roundcube Webmail",
+            "version": "1.6.21",
+            "purl": "pkg:generic/roundcube@1.6.21",
+            "scope": "optional",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "31b42871e7237c2aa30e4bfaab5e943401cc42e8a4948653abe801504855d5e2"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:installed-by",
+                    "value": "scripts/install-roundcube.sh"
+                },
+                {
+                    "name": "cwhpanel:component",
+                    "value": "roundcube"
+                },
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "distribution archive"
+                }
+            ],
+            "description": "Third-party web application installed by the release scripts from a pinned, checksum-verified archive."
+        },
+        {
+            "type": "application",
+            "bom-ref": "pkg:generic/phpmyadmin@5.2.3",
+            "name": "phpMyAdmin",
+            "version": "5.2.3",
+            "purl": "pkg:generic/phpmyadmin@5.2.3",
+            "scope": "optional",
+            "hashes": [
+                {
+                    "alg": "SHA-256",
+                    "content": "2d2e13c735366d318425c78e4ee2cc8fc648d77faba3ddea2cd516e43885733f"
+                }
+            ],
+            "properties": [
+                {
+                    "name": "cwhpanel:installed-by",
+                    "value": "scripts/install-phpmyadmin.sh"
+                },
+                {
+                    "name": "cwhpanel:component",
+                    "value": "phpmyadmin"
+                },
+                {
+                    "name": "cwhpanel:hash-scope",
+                    "value": "distribution archive"
+                }
+            ],
+            "description": "Third-party web application installed by the release scripts from a pinned, checksum-verified archive."
+        }
+    ],
+    "dependencies": [
+        {
+            "ref": "pkg:github/cheap-web-hosting/cwhpanel@v1.1.44",
+            "dependsOn": [
+                "pkg:generic/cwhpanel-agent@1.1.44",
+                "pkg:generic/roundcube@1.6.21",
+                "pkg:generic/phpmyadmin@5.2.3"
+            ]
+        },
+        {
+            "ref": "pkg:generic/cwhpanel-agent@1.1.44",
+            "dependsOn": [
+                "pkg:cargo/itoa@1.0.18",
+                "pkg:cargo/libc@0.2.189",
+                "pkg:cargo/memchr@2.8.3",
+                "pkg:cargo/proc-macro2@1.0.107",
+                "pkg:cargo/quote@1.0.47",
+                "pkg:cargo/serde@1.0.229",
+                "pkg:cargo/serde_core@1.0.229",
+                "pkg:cargo/serde_derive@1.0.229",
+                "pkg:cargo/serde_json@1.0.151",
+                "pkg:cargo/syn@3.0.4",
+                "pkg:cargo/unicode-ident@1.0.24",
+                "pkg:cargo/zmij@1.0.23"
+            ]
+        }
+    ]
+}
