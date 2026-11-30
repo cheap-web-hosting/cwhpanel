@@ -75,7 +75,7 @@ class NetworkStatsService
     }
 
     /** Per-account current-month usage rows (bytes desc, top $limitRows). */
-    public function accountUsage(string $month = null, int $limitRows = 25): array
+    public function accountUsage(?string $month = null, int $limitRows = 25): array
     {
         $month = $month ?: date('Y-m');
         $rows = app('db')->select(
@@ -105,7 +105,7 @@ class NetworkStatsService
     }
 
     /** Sum of all account usage for a month (bytes). */
-    public function monthlyTotal(string $month = null): int
+    public function monthlyTotal(?string $month = null): int
     {
         $month = $month ?: date('Y-m');
         return (int) app('db')->scalar(
