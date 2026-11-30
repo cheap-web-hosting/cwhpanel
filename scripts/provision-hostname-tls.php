@@ -223,6 +223,13 @@ if ($installedIssuer !== '' && $dirIsStaging !== $certIsStaging && !$RENEW_ONLY 
 }
 
 if ($fresh && !$FORCE) {
+    // A certificate restored from a backup (reinstall) was created before the
+    // cwhpanel policy fcontext was applied and can carry hostname_etc_t;
+    // nginx/httpd_t then cannot read it and every vhost write / nginx -t
+    // fails. Relabel idempotently before converging the services.
+    if (function_exists('exec') && (!function_exists('posix_geteuid') || posix_geteuid() === 0)) {
+        @exec('restorecon -R /etc/cwhpanel/ssl/hostname 2>/dev/null');
+    }
     say('Certificate is fresh — skipping issuance, converging service config.' . ($RENEW_ONLY ? '' : ' (use --force to re-issue)'));
     // Fall through to the apply phase: it re-asserts the vhost blocks, mail
     // certs, renewal cron and APP_URL from the installed files, so a rebuilt

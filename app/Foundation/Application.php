@@ -263,6 +263,14 @@ class Application
 
         if ($port === $adminPort) {
             if (str_starts_with($path, 'panel')) {
+                // An admin actively masquerading as a customer keeps the
+                // customer view on the admin origin: the session (and its
+                // separate cookie) lives here, and bouncing /panel to the
+                // public port would drop the impersonation. Normal customer
+                // paths still bounce.
+                if ($this->container->get(Session::class)->get('masquerade_from') !== null) {
+                    return null;
+                }
                 $status = $request->method() === 'POST' ? 307 : 302;
                 return Response::redirect($this->areaUrl(false, $path), $status);
             }
