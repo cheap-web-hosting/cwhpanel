@@ -413,7 +413,7 @@ log "4/12 Remove nginx configs (vhosts, rate-limit, WAF, panel)"
 run rm -f /etc/nginx/conf.d/hosting-*.conf /etc/nginx/conf.d/hosting-*.conf.bak-*
 run rm -f /etc/nginx/conf.d/cwhpanel-ratelimit.conf
 run rm -f /etc/nginx/conf.d/cwhpanel-modsecurity.conf
-run rm -f /usr/local/bin/cwhpanel-cron-run
+run rm -f /usr/local/bin/cwhpanel-cron-run /usr/local/bin/cwhpanel-cron-jail
 run rm -f /etc/modsecurity/cwhpanel-crs.conf
 run rm -f /etc/nginx/conf.d/panel.conf /etc/nginx/conf.d/panel.conf.bak-*
 run rm -f /var/log/nginx/modsec_audit
@@ -616,13 +616,31 @@ run rm -f /etc/cron.d/cwhpanel-renew /etc/cron.d/cwhpanel-appcatalog /etc/cron.d
 # Every panel drop-in (new modules add more) and crontabs owned by users that
 # no longer exist (test accounts used to linger in /var/spool/cron).
 if [ "$DRY" = "1" ]; then
-    step "[dry-run] would remove /etc/cron.d/cwhpanel-* and orphan crontabs"
+    step "[dry-run] would remove /etc/cron.d/cwhpanel-*, orphan crontabs, and panel lines from kept account crontabs"
 else
     rm -f /etc/cron.d/cwhpanel-* 2>/dev/null || true
     for f in /var/spool/cron/*; do
         [ -f "$f" ] || continue
         u="$(basename "$f")"
         id "$u" >/dev/null 2>&1 || rm -f "$f"
+    done
+    # Account crontabs survive --keep-accounts (and a failed userdel). Their
+    # panel-managed lines call /usr/local/bin/cwhpanel-cron-run, which this
+    # uninstaller deletes — leaving jobs that fail on every run. Strip ONLY
+    # panel-owned lines; keep the account's own jobs byte-for-byte.
+    for f in /var/spool/cron/* /var/spool/cron/crontabs/*; do
+        [ -f "$f" ] || continue
+        grep -qE 'cwhpanel-cron-run|cwhpanel-cron-jail|/opt/cwhpanel' "$f" 2>/dev/null || continue
+        tmp="${f}.cwhpanel-clean.$$"
+        grep -vE 'cwhpanel-cron-run|cwhpanel-cron-jail|/opt/cwhpanel' "$f" > "$tmp" 2>/dev/null || true
+        if grep -qE '^[[:space:]]*[^#[:space:]]' "$tmp" 2>/dev/null; then
+            # Open + truncate (not rename): keeps the spool inode, owner/mode,
+            # which crond and user-owned crontabs depend on.
+            cat "$tmp" > "$f" 2>/dev/null || true
+        else
+            rm -f "$f" 2>/dev/null || true
+        fi
+        rm -f "$tmp" 2>/dev/null || true
     done
 fi
 # Panel-owned nginx + ModSecurity configs (they reference the hostname cert and
@@ -851,8 +869,11 @@ UNITS_LEFT="$(systemctl list-units --all --no-legend 'cwhpanel-*' 'cwh-*' 2>/dev
 [ "$UNITS_LEFT" = "0" ] || warn "$UNITS_LEFT panel units still loaded"
 CRON_LEFT="$(ls /etc/cron.d 2>/dev/null | grep -c cwh || true)"
 [ "$CRON_LEFT" = "0" ] || warn "$CRON_LEFT panel cron drop-ins still present"
+# Content-level check: legacy/renamed drop-ins and kept account crontabs.
+CRON_REFS="$(grep -lE 'cwhpanel-cron-run|cwhpanel-cron-jail|/opt/cwhpanel'     /etc/cron.d/* /etc/crontab /var/spool/cron/* /var/spool/cron/crontabs/* 2>/dev/null | wc -l || true)"
+[ "$CRON_REFS" = "0" ] || warn "$CRON_REFS cron file(s) still reference the panel"
 
-if [ -n "$LEFTOVERS" ] || [ "$UNITS_LEFT" != "0" ] || [ "$CRON_LEFT" != "0" ]; then
+if [ -n "$LEFTOVERS" ] || [ "$UNITS_LEFT" != "0" ] || [ "$CRON_LEFT" != "0" ] || [ "$CRON_REFS" != "0" ]; then
     step "verification FAILED — host is not clean (see warnings above)"
     DIRTY=1
 else
