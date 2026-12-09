@@ -128,6 +128,19 @@ class PanelUpdateService
             $this->putStatus($cached);
         }
 
+        // The cached status can outlive a manual/code deployment that changed
+        // VERSION without going through apply(). Never report a stale
+        // `installed` (the update page and panel-version test compare it to
+        // the VERSION file); recompute up_to_date against the live value.
+        if (is_array($cached)) {
+            $cached['installed'] = $installed;
+            if (array_key_exists('latest', $cached)) {
+                $cached['up_to_date'] = $cached['latest'] === null
+                    ? null
+                    : PanelVersionService::compare($installed, (string) $cached['latest']) >= 0;
+            }
+        }
+
         return $cached;
     }
 
