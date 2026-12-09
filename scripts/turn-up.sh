@@ -124,7 +124,7 @@ dnf -y --nobest install \
     mariadb-server mariadb \
     postfix dovecot dovecot-mysql dovecot-pigeonhole \
     pdns pdns-backend-mysql \
-    clamav clamav-freshclam clamd vsftpd \
+    clamav clamav-freshclam clamd clamav-milter vsftpd \
     git nodejs python3 python3.11 python3.12 python3-PyMySQL libatomic bind-utils rsync \
     nginx-mod-modsecurity mod_security_crs \
     policycoreutils-python-utils policycoreutils-devel setools-console \
@@ -336,14 +336,26 @@ done
 chown root:opendkim /etc/opendkim/hosting-key.table /etc/opendkim/hosting-signing.table /etc/opendkim/hosting-internal-hosts 2>/dev/null || true
 chmod 0640 /etc/opendkim/hosting-key.table /etc/opendkim/hosting-signing.table 2>/dev/null || true
 systemctl enable --now opendkim >/dev/null 2>&1 || true
-# Wire the postfix milter: opendkim signs outbound mail.
-current_smtpd="$(postconf -h smtpd_milters 2>/dev/null || true)"
-if ! printf '%s' "$current_smtpd" | grep -q '8891'; then
-  postconf -e "smtpd_milters = ${current_smtpd:+$current_smtpd }inet:localhost:8891"
-fi
-current_non="$(postconf -h non_smtpd_milters 2>/dev/null || true)"
-if ! printf '%s' "$current_non" | grep -q '8891'; then
-  postconf -e "non_smtpd_milters = ${current_non:+$current_non }inet:localhost:8891"
+# ClamAV mail milter (loopback TCP; Postfix connects to 127.0.0.1:8893).
+install -d -m 0755 /etc/cwhpanel
+install -m 0644 "$here/deploy/clamav-milter.conf" /etc/cwhpanel/clamav-milter.conf
+install -d -m 0755 /etc/systemd/system/clamav-milter.service.d
+printf '[Service]\nExecStart=\nExecStart=/usr/sbin/clamav-milter -c /etc/cwhpanel/clamav-milter.conf\n' \
+    > /etc/systemd/system/clamav-milter.service.d/cwhpanel.conf
+systemctl daemon-reload >/dev/null 2>&1 || true
+systemctl enable --now clamav-milter >/dev/null 2>&1 || true
+# Wire postfix milters in order: spamass (if active), ClamAV, OpenDKIM last.
+milter_parts=""
+systemctl is-active --quiet spamass-milter && milter_parts="$milter_parts unix:/run/spamass-milter/spamass-milter.sock"
+systemctl is-active --quiet clamav-milter && milter_parts="$milter_parts inet:localhost:8893"
+systemctl is-active --quiet opendkim && milter_parts="$milter_parts inet:localhost:8891"
+milter_parts="$(printf '%s' "$milter_parts" | sed 's/^ *//')"
+postconf -e "smtpd_milters = $milter_parts"
+postconf -e "non_smtpd_milters = $milter_parts"
+if [ -n "$milter_parts" ]; then
+  postconf -e 'milter_default_action = tempfail'
+else
+  postconf -e 'milter_default_action = accept'
 fi
 systemctl reload postfix >/dev/null 2>&1 || true
 

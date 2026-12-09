@@ -1,5 +1,26 @@
 <?php $scans = $scans ?? []; $accounts = $accounts ?? []; ?>
+<?php
+$mailAv = $mailAv ?? [];
+$mailAvError = $mailAvError ?? null;
+$mailOn = ($mailAv['clamd'] ?? '') === 'active' && ($mailAv['milter'] ?? '') === 'active';
+$dbAge = isset($mailAv['db_mtime']) && (int) $mailAv['db_mtime'] > 0 ? max(0, (int) floor((time() - (int) $mailAv['db_mtime']) / 86400)) : null;
+?>
 <div class="panel"><div class="panel-header"><h2 class="panel-title">Antivirus</h2></div>
+<div class="panel" style="padding:16px;margin-bottom:16px">
+<h3 style="margin:0 0 8px">Mail scanning</h3>
+<?php if ($mailAvError !== null): ?>
+<div class="flash flash-error">Mail scanning status unavailable: <?= e($mailAvError) ?></div>
+<?php else: ?>
+<p style="margin:0 0 8px">Status: <?= $mailOn ? '<span class="status status-active">On</span>' : '<span class="status status-disabled">Off</span>' ?>
+<?php if (!empty($mailAv['version'])): ?> · <?= e($mailAv['version']) ?><?php endif; ?>
+<?php if ($dbAge !== null): ?> · signatures <?= (int) $dbAge ?> day(s) old<?php endif; ?>
+</p>
+<?php if (!$mailOn): ?><p class="text-muted" style="margin:0 0 8px">Mail is not virus-scanned. Enable the ClamAV milter to enforce scanning.</p><?php endif; ?>
+<form method="post" action="<?= e(url('admin/security/antivirus/mail')) ?>"><?= csrf_field() ?>
+<button type="submit" class="btn btn-primary"><?= $mailOn ? 'Repair / refresh mail scanning' : 'Enable mail scanning' ?></button>
+</form>
+<?php endif; ?>
+</div>
 <div class="panel" style="padding:16px">
 <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;border-bottom:1px solid #e5e7eb;padding-bottom:12px;margin-bottom:12px">
 <form method="post" action="<?= e(url('admin/security/antivirus/scan')) ?>" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:0"><?= csrf_field() ?>

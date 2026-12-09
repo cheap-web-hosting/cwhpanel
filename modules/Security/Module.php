@@ -27,6 +27,7 @@ class Module extends \App\Foundation\Module\Module {
             $r->post('/security/waf/exclusions/delete','Modules\Security\Controllers\SecurityController@adminExclusionRemove')->withMiddleware('stepup');
             $r->post('/security/hotlink/toggle','Modules\Security\Controllers\SecurityController@adminHotlinkToggle')->withMiddleware('stepup');
             $r->get('/security/antivirus','Modules\Security\Controllers\SecurityController@adminAntivirus');
+            $r->post('/security/antivirus/mail','Modules\Security\Controllers\SecurityController@adminAntivirusMail')->withMiddleware('stepup');
             $r->post('/security/antivirus/scan','Modules\Security\Controllers\SecurityController@adminAntivirusScan');
             $r->post('/security/antivirus/scan-all','Modules\Security\Controllers\SecurityController@adminAntivirusScanAll');
         });

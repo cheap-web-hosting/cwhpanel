@@ -216,6 +216,7 @@ class MailService
             app('provisioning')->execute('mail.setup', ['master_password' => $masterPassword]);
             app('provisioning')->execute('mail.smtp.setup');
             app('provisioning')->execute('mail.policy.enable');
+            app('provisioning')->execute('mail.milters.sync');
         }
 
         // Sync virtual mailbox domains (postfix local delivery).

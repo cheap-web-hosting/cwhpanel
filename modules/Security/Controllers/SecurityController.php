@@ -277,8 +277,30 @@ class SecurityController {
     public function adminAntivirus(): Response {
         $scans = app('db')->select('SELECT s.*, a.`username` FROM `security_scans` s LEFT JOIN `accounts` a ON a.`id`=s.`account_id` ORDER BY s.`id` DESC LIMIT 50');
         $accounts = app('db')->select("SELECT * FROM `accounts` WHERE `status`=? ORDER BY `username`", ['active']);
-        $content = view('admin/security/antivirus', ['title'=>'Antivirus','scans'=>$scans,'accounts'=>$accounts], 'layouts/admin');
+        $mailAv = [];
+        $mailAvError = null;
+        try {
+            $r = app('provisioning')->execute('antivirus.mail.status');
+            foreach (preg_split('/\r?\n/', trim((string) ($r['output'] ?? ''))) ?: [] as $line) {
+                if (str_contains($line, '=')) { [$k, $v] = explode('=', $line, 2); $mailAv[trim($k)] = trim($v); }
+            }
+        } catch (\Throwable $e) {
+            $mailAvError = $e->getMessage();
+        }
+        $content = view('admin/security/antivirus', ['title'=>'Antivirus','scans'=>$scans,'accounts'=>$accounts,'mailAv'=>$mailAv,'mailAvError'=>$mailAvError], 'layouts/admin');
         return new Response((string)$content);
+    }
+
+    /** Install/repair the ClamAV milter and rebuild the Postfix chain. */
+    public function adminAntivirusMail(Request $request): Response {
+        try {
+            app('provisioning')->execute('antivirus.mail.setup');
+            app('provisioning')->execute('mail.milters.sync');
+            app('session')->flash('success', 'Mail antivirus enabled; Postfix milter chain updated.');
+        } catch (\Throwable $e) {
+            app('session')->flash('error', 'Mail antivirus setup failed: ' . $e->getMessage());
+        }
+        return Response::redirect('/admin/security/antivirus');
     }
     public function adminAntivirusScan(Request $request): Response {
         $accountId = (int)$request->input('account_id',0);
