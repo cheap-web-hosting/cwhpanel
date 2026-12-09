@@ -668,3 +668,10 @@ dontaudit cwhpanel_agent_t debuginfo_exec_t:file ioctl;
 allow cwhpanel_agent_t unconfined_t:unix_stream_socket connectto;
 allow cwhpanel_agent_t session_dbusd_tmp_t:sock_file write;
 allow cwhpanel_agent_t unconfined_t:system { start status };
+
+# ---- 2026-12-09: threat connection listing (ss) --------------------------
+# The agent runs `ss` to list account connections for the threat page. ss
+# stats foreign processes and opens a TCP-diag netlink socket; both are denied
+# (it falls back to /proc) and only produce audit noise. Access stays DENIED.
+dontaudit cwhpanel_agent_t init_t:process getattr;
+dontaudit cwhpanel_agent_t self:netlink_tcpdiag_socket create;

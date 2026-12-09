@@ -375,6 +375,45 @@ class AppService
     }
 
     /**
+     * Small HTTPS GET for nodejs.org. PHP's stream wrapper picks the first
+     * getaddrinfo answer and does not fall back, so on a dual-stack host whose
+     * IPv6 path is broken every runtime install failed ("release index
+     * unreachable") while curl worked. Try curl normally, then force IPv4;
+     * fall back to the stream wrapper only when curl is unavailable.
+     */
+    private static function httpGet(string $url): string
+    {
+        if (function_exists('curl_init')) {
+            foreach ([null, CURL_IPRESOLVE_V4] as $resolve) {
+                $ch = curl_init($url);
+                $opts = [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_FOLLOWLOCATION => false,
+                    CURLOPT_CONNECTTIMEOUT => 20,
+                    CURLOPT_TIMEOUT => 45,
+                ];
+                if ($resolve !== null) {
+                    $opts[CURLOPT_IPRESOLVE] = $resolve;
+                }
+                curl_setopt_array($ch, $opts);
+                $body = curl_exec($ch);
+                $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+                curl_close($ch);
+                if (is_string($body) && $code === 200) {
+                    return $body;
+                }
+            }
+            throw new \RuntimeException('Node release index unreachable.');
+        }
+        $ctx = stream_context_create(['http' => ['timeout' => 20]]);
+        $body = @file_get_contents($url, false, $ctx);
+        if (!is_string($body) || $body === '') {
+            throw new \RuntimeException('Node release index unreachable.');
+        }
+        return $body;
+    }
+
+    /**
      * Resolve the latest node release for a major: [exact, sha256].
      * Fetched live from nodejs.org (TLS); throws on any failure.
      * Majors 20/22 resolve the latest LTS; 26 (the panel default, which may
@@ -388,9 +427,8 @@ class AppService
         if (!in_array($major, ['20', '22', '26'], true)) {
             throw new \RuntimeException('Unsupported Node major.');
         }
-        $ctx = stream_context_create(['http' => ['timeout' => 20]]);
-        $index = @file_get_contents('https://nodejs.org/dist/index.json', false, $ctx);
-        $rows = json_decode((string) $index, true);
+        $index = self::httpGet('https://nodejs.org/dist/index.json');
+        $rows = json_decode($index, true);
         if (!is_array($rows)) {
             throw new \RuntimeException('Node release index unreachable.');
         }
@@ -415,8 +453,8 @@ class AppService
         if ($exact === null) {
             throw new \RuntimeException('No release found for Node ' . $major . '.');
         }
-        $sums = @file_get_contents("https://nodejs.org/dist/v{$exact}/SHASUMS256.txt", false, $ctx);
-        if (!is_string($sums) || !preg_match('/^([a-f0-9]{64})\s+node-v' . preg_quote($exact, '/') . '-linux-x64\.tar\.xz$/m', $sums, $m)) {
+        $sums = self::httpGet("https://nodejs.org/dist/v{$exact}/SHASUMS256.txt");
+        if (!preg_match('/^([a-f0-9]{64})\s+node-v' . preg_quote($exact, '/') . '-linux-x64\.tar\.xz$/m', $sums, $m)) {
             throw new \RuntimeException('Node checksum unavailable for ' . $exact . '.');
         }
         return [$exact, strtolower($m[1])];
@@ -432,9 +470,8 @@ class AppService
         if (!preg_match('/^\d+\.\d+\.\d+$/', $exact)) {
             throw new \RuntimeException('Invalid exact node version.');
         }
-        $ctx = stream_context_create(['http' => ['timeout' => 20]]);
-        $sums = @file_get_contents("https://nodejs.org/dist/v{$exact}/SHASUMS256.txt", false, $ctx);
-        if (!is_string($sums) || !preg_match('/^([a-f0-9]{64})\s+node-v' . preg_quote($exact, '/') . '-linux-x64\.tar\.xz$/m', $sums, $m)) {
+        $sums = self::httpGet("https://nodejs.org/dist/v{$exact}/SHASUMS256.txt");
+        if (!preg_match('/^([a-f0-9]{64})\s+node-v' . preg_quote($exact, '/') . '-linux-x64\.tar\.xz$/m', $sums, $m)) {
             throw new \RuntimeException('Node checksum unavailable for ' . $exact . '.');
         }
         return strtolower($m[1]);
