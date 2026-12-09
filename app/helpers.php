@@ -227,8 +227,9 @@ if (!function_exists('empty_state')) {
      * Standard table empty-state row. $html is rendered as-is (it may carry
      * action links), so escape any plain text at the call site.
      */
-    function empty_state(int $colspan = 6, string $html = 'Nothing here yet.'): string
+    function empty_state(int $colspan = 6, ?string $html = null): string
     {
+        $html ??= t('common.nothing_here');
         return '<tr><td colspan="' . max(1, $colspan) . '" class="empty">' . $html . '</td></tr>';
     }
 }
@@ -275,5 +276,43 @@ if (!function_exists('nav_label')) {
             }
         }
         return (string) ($item['label'] ?? '');
+    }
+}
+
+if (!function_exists('format_number')) {
+    /** Locale-aware integer/decimal formatting (intl when available). */
+    function format_number(int|float $value, int $decimals = 0): string
+    {
+        if (class_exists('NumberFormatter')) {
+            try {
+                $fmt = new \NumberFormatter(locale(), \NumberFormatter::DECIMAL);
+                $fmt->setAttribute(\NumberFormatter::MIN_FRACTION_DIGITS, $decimals);
+                $fmt->setAttribute(\NumberFormatter::MAX_FRACTION_DIGITS, $decimals);
+                $out = $fmt->format($value);
+                if (is_string($out)) { return $out; }
+            } catch (\Throwable $e) {
+            }
+        }
+        return number_format($value, $decimals);
+    }
+}
+
+if (!function_exists('format_date')) {
+    /** Locale-aware date formatting; $pattern is an ICU pattern. */
+    function format_date(string $value, string $pattern = 'd MMM y'): string
+    {
+        if ($value === '') { return ''; }
+        try {
+            $ts = strtotime($value);
+            if ($ts === false) { return $value; }
+            if (class_exists('IntlDateFormatter')) {
+                $fmt = new \IntlDateFormatter(locale(), \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, date_default_timezone_get(), \IntlDateFormatter::GREGORIAN, $pattern);
+                $out = $fmt->format($ts);
+                if (is_string($out)) { return $out; }
+            }
+            return date('Y-m-d', $ts);
+        } catch (\Throwable $e) {
+            return $value;
+        }
     }
 }
