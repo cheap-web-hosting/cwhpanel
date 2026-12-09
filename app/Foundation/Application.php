@@ -317,6 +317,11 @@ class Application
         } catch (Throwable $e) {
             $this->container->get(Logger::class)->warning('Session start failed: ' . $e->getMessage());
         }
+        try {
+            \App\Foundation\I18n\Locale::boot();
+        } catch (Throwable $e) {
+            // Never block a request on locale resolution.
+        }
     }
 
     private function requiresCsrf(Request $request): bool

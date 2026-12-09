@@ -12,6 +12,8 @@ class User
 
     public string $name;
 
+    public string $locale;
+
     public ?int $roleId;
 
     public bool $isAdmin;
@@ -29,6 +31,7 @@ class User
         $this->id = $attributes['id'] ?? null;
         $this->email = (string) ($attributes['email'] ?? '');
         $this->name = (string) ($attributes['name'] ?? '');
+        $this->locale = (string) ($attributes['locale'] ?? 'en');
         $this->roleId = isset($attributes['role_id']) ? (int) $attributes['role_id'] : null;
         $this->isAdmin = (bool) ($attributes['is_admin'] ?? false);
         $this->status = (string) ($attributes['status'] ?? 'active');

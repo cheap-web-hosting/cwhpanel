@@ -12,12 +12,26 @@ class LoginController
 {
     public function show(): Response
     {
-        return $this->renderLogin('Administrator', 'admin');
+        return $this->renderLogin(t('auth.admin_heading'), 'admin');
     }
 
     public function showCustomer(): Response
     {
-        return $this->renderLogin('Customer', 'customer');
+        return $this->renderLogin(t('auth.customer_heading'), 'customer');
+    }
+
+    /** Persist the language switcher choice (guest or signed-in). */
+    public function setLocale(Request $request): Response
+    {
+        $locale = (string) $request->input('locale', 'en');
+        if (!\App\Foundation\I18n\Locale::set($locale)) {
+            app('session')->flash('error', 'Unsupported language.');
+        }
+        $back = (string) $request->input('return_to', '/');
+        if (!str_starts_with($back, '/') || str_starts_with($back, '//')) {
+            $back = '/';
+        }
+        return Response::redirect($back);
     }
 
     public function login(Request $request): Response
@@ -151,7 +165,7 @@ class LoginController
     private function renderLogin(string $heading, string $type): Response
     {
         $content = view('auth/login', [
-            'title' => 'Sign in',
+            'title' => t('auth.sign_in'),
             'heading' => $heading,
             'type' => $type,
             'postUrl' => $type === 'admin' ? '/login' : '/panel/login',

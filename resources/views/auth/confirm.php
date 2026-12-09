@@ -4,7 +4,7 @@
   </div>
 
   <h1 class="auth-title"><?= e($heading) ?></h1>
-  <p class="auth-subtitle">Re-enter your password to authorize this action.</p>
+  <p class="auth-subtitle"><?= e(t('auth.confirm_hint')) ?></p>
 
   <?= $view->partial('partials/flash') ?>
 
@@ -12,17 +12,17 @@
     <?= csrf_field() ?>
 
     <div class="field">
-      <label class="field-label" for="password">Password</label>
+      <label class="field-label" for="password"><?= e(t('auth.password')) ?></label>
       <input class="input" type="password" id="password" name="password" required autocomplete="current-password" autofocus>
     </div>
 
     <?php if (!empty($requiresTwoFactor)): ?>
       <div class="field">
-        <label class="field-label" for="totp">Two-factor code</label>
+        <label class="field-label" for="totp"><?= e(t('auth.two_factor_code')) ?></label>
         <input class="input" type="text" id="totp" name="totp" inputmode="numeric" autocomplete="one-time-code" placeholder="000000">
       </div>
     <?php endif; ?>
 
-    <button type="submit" class="btn btn-primary btn-block">Confirm</button>
+    <button type="submit" class="btn btn-primary btn-block"><?= e(t('auth.confirm')) ?></button>
   </form>
 </div>

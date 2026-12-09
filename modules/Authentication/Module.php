@@ -43,6 +43,8 @@ class Module extends \App\Foundation\Module\Module
         $router->get('/panel/login/2fa', 'Modules\Authentication\Controllers\LoginController@showCustomerTwoFactor');
         $router->post('/panel/login/2fa', 'Modules\Authentication\Controllers\LoginController@verifyCustomerTwoFactor');
 
+        $router->post('/locale', 'Modules\Authentication\Controllers\LoginController@setLocale');
+
         $router->post('/logout', 'Modules\Authentication\Controllers\LoginController@logout');
 
         // End admin impersonation. Deliberately behind plain `auth` (not
@@ -68,6 +70,7 @@ class Module extends \App\Foundation\Module\Module
             \Modules\Authentication\Migrations\AddTwoFactorToUsersTable::class,
             \Modules\Authentication\Migrations\AddTwoFactorLastStep::class,
             \Modules\Authentication\Migrations\EncryptTwoFactorSecrets::class,
+            \Modules\Authentication\Migrations\AddUserLocale::class,
         ];
     }
 }

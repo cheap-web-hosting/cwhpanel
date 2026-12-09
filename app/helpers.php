@@ -232,3 +232,48 @@ if (!function_exists('empty_state')) {
         return '<tr><td colspan="' . max(1, $colspan) . '" class="empty">' . $html . '</td></tr>';
     }
 }
+
+if (!function_exists('t')) {
+    /** Translate a catalogue key in the active locale (English fallback). */
+    function t(string $key, array $args = []): string
+    {
+        return \App\Foundation\I18n\Translator::get($key, $args);
+    }
+}
+
+if (!function_exists('locale')) {
+    function locale(): string
+    {
+        return \App\Foundation\I18n\Locale::current();
+    }
+}
+
+if (!function_exists('locale_dir')) {
+    function locale_dir(): string
+    {
+        return \App\Foundation\I18n\Locale::direction();
+    }
+}
+
+if (!function_exists('locale_label')) {
+    function locale_label(string $locale): string
+    {
+        return \App\Foundation\I18n\Locale::label($locale);
+    }
+}
+
+if (!function_exists('nav_label')) {
+    /** Translate a navigation item by id, falling back to its English label. */
+    function nav_label(array $item): string
+    {
+        $id = (string) ($item['id'] ?? '');
+        if ($id !== '') {
+            $key = 'nav.' . $id;
+            $translated = t($key);
+            if ($translated !== $key) {
+                return $translated;
+            }
+        }
+        return (string) ($item['label'] ?? '');
+    }
+}
