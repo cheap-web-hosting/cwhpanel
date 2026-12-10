@@ -29,7 +29,7 @@ class CustomerDatabaseController {
             $dbUsageBytes = null;
         }
         $content = view('customer/databases/index', [
-            'title' => 'My Databases',
+            'title' => t('db.title_index'),
             'databases' => $dbs,
             'dbUsageBytes' => $dbUsageBytes,
             'dbQuotaMb' => $dbQuotaMb,
@@ -38,7 +38,7 @@ class CustomerDatabaseController {
     }
 
     public function create(): Response {
-        $content = view('customer/databases/form', ['title' => 'Add Database', 'old' => []], 'layouts/customer');
+        $content = view('customer/databases/form', ['title' => t('db.title_add'), 'old' => []], 'layouts/customer');
         return new Response((string) $content);
     }
 
@@ -88,7 +88,7 @@ class CustomerDatabaseController {
         foreach ($users as &$u) { $u['hosts'] = $this->svc->remoteHosts((int) $u['id']); }
         unset($u);
         $size = $this->svc->size($db['name']);
-        $content = view('customer/databases/show', ['title' => 'Database: ' . $db['name'], 'database' => $db, 'size' => $size, 'users' => $users, 'mysqlRemote' => \Modules\Databases\Services\DatabaseService::remoteEnabled()], 'layouts/customer');
+        $content = view('customer/databases/show', ['title' => t('db.title_show', ['name' => $db['name']]), 'database' => $db, 'size' => $size, 'users' => $users, 'mysqlRemote' => \Modules\Databases\Services\DatabaseService::remoteEnabled()], 'layouts/customer');
         return new Response((string)$content);
     }
 

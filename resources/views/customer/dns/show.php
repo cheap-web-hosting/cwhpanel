@@ -16,18 +16,18 @@ function enc(string $s): string {
 <?php endif; ?>
 
 <div class="cards-grid">
-  <div class="card"><div class="card-label">Zone</div><div class="card-value"><?= e($zone['name']) ?></div></div>
-  <div class="card"><div class="card-label">DNSSEC</div><div class="card-value"><?= $zone['dnssec'] ? 'Enabled' : 'Disabled' ?></div></div>
-  <div class="card"><div class="card-label">Nameservers</div><div class="card-value"><?= e(trim(($zone['nameserver'] ?? '') . ' ' . ($zone['nameserver2'] ?? '')) ?: 'None published') ?></div></div>
+  <div class="card"><div class="card-label"><?= e(t('dns.zone')) ?></div><div class="card-value"><?= e($zone['name']) ?></div></div>
+  <div class="card"><div class="card-label"><?= e(t('dns.dnssec')) ?></div><div class="card-value"><?= $zone['dnssec'] ? e(t('common.enabled')) : e(t('common.disabled')) ?></div></div>
+  <div class="card"><div class="card-label"><?= e(t('dns.nameservers')) ?></div><div class="card-value"><?= e(trim(($zone['nameserver'] ?? '') . ' ' . ($zone['nameserver2'] ?? '')) ?: t('dns.none_published')) ?></div></div>
 </div>
 
 <?php if (!empty($zone['dnssec'])): ?>
-<h2 class="section-title">DS records (registrar glue)</h2>
+<h2 class="section-title"><?= e(t('dns.ds_records')) ?></h2>
 <div class="panel" style="padding:16px">
   <?php if (empty($dsRecords)): ?>
-    <p class="text-muted">No DS records published yet.</p>
+    <p class="text-muted"><?= e(t('dns.no_ds')) ?></p>
   <?php else: ?>
-    <p class="text-muted">Give these to the domain registrar to complete the chain of trust:</p>
+    <p class="text-muted"><?= e(t('dns.ds_hint')) ?></p>
     <?php foreach ($dsRecords as $ds): ?>
       <p><code><?= e($ds) ?></code></p>
     <?php endforeach; ?>
@@ -35,25 +35,25 @@ function enc(string $s): string {
 </div>
 <?php endif; ?>
 
-<h2 class="section-title">Apply template</h2>
+<h2 class="section-title"><?= e(t('dns.apply_template')) ?></h2>
 <div class="panel" style="padding:16px">
   <form method="post" action="<?= e(url('panel/dns/zones/' . $zone['name'] . '/apply-template')) ?>" class="filter-bar" style="border-bottom:0;padding:0">
     <?= csrf_field() ?>
     <select class="input" name="template_id" style="min-width:200px">
-      <option value="">Select a template…</option>
+      <option value=""><?= e(t('dns.select_template')) ?></option>
       <?php foreach ($templates as $t): ?>
-        <option value="<?= e($t['id']) ?>"><?= e($t['name']) ?><?= $t['is_system'] ? ' (system)' : '' ?></option>
+        <option value="<?= e($t['id']) ?>"><?= e($t['name']) ?><?= $t['is_system'] ? e(t('dns.system')) : '' ?></option>
       <?php endforeach; ?>
     </select>
-    <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+    <button type="submit" class="btn btn-primary btn-sm"><?= e(t('common.apply')) ?></button>
   </form>
 </div>
 
-<h2 class="section-title">Add record</h2>
+<h2 class="section-title"><?= e(t('dns.add_record')) ?></h2>
 <div class="panel" style="padding:16px">
   <form method="post" action="<?= e(url('panel/dns/zones/' . $zone['name'] . '/records')) ?>" class="filter-bar" style="border-bottom:0;padding:0">
     <?= csrf_field() ?>
-    <input class="input" type="text" name="name" placeholder="Record name (@ for apex)" style="min-width:160px">
+    <input class="input" type="text" name="name" placeholder="<?= e(t('dns.record_name_ph')) ?>" style="min-width:160px">
     <select class="input" name="type" style="min-width:70px">
       <option value="A">A</option>
       <option value="AAAA">AAAA</option>
@@ -64,19 +64,19 @@ function enc(string $s): string {
       <option value="SRV">SRV</option>
       <option value="CAA">CAA</option>
     </select>
-    <input class="input" type="text" name="content" placeholder="Value" style="min-width:160px">
+    <input class="input" type="text" name="content" placeholder="<?= e(t('dns.value_ph')) ?>" style="min-width:160px">
     <input class="input" type="number" name="ttl" value="3600" min="1" max="604800" style="min-width:70px">
-    <button type="submit" class="btn btn-primary btn-sm">Add</button>
+    <button type="submit" class="btn btn-primary btn-sm"><?= e(t('common.add')) ?></button>
   </form>
 </div>
 
-<h2 class="section-title">Records</h2>
+<h2 class="section-title"><?= e(t('dns.records')) ?></h2>
 <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>Name</th><th>Type</th><th>Content</th><th>TTL</th><th></th></tr></thead>
+    <thead><tr><th><?= e(t('common.name')) ?></th><th><?= e(t('common.type')) ?></th><th><?= e(t('dns.content')) ?></th><th><?= e(t('dns.ttl')) ?></th><th></th></tr></thead>
     <tbody>
       <?php if (empty($records)): ?>
-        <?= empty_state(5, 'No records.') ?>
+        <?= empty_state(5, t('dns.no_records')) ?>
       <?php else: ?>
         <?php foreach ($records as $r): ?>
           <?php if ($r['type'] === 'SOA') continue; ?>
@@ -89,7 +89,7 @@ function enc(string $s): string {
               <td class="actions">
                 <form method="post" action="<?= e(url('panel/dns/zones/' . $zone['name'] . '/records/' . enc($r['type'] . ':' . $r['name']) . '/delete')) ?>" class="inline-form">
                   <?= csrf_field() ?>
-                  <button type="submit" class="btn btn-sm btn-danger" data-confirm="Delete record?">Delete</button>
+                  <button type="submit" class="btn btn-sm btn-danger" data-confirm="<?= e(t('dns.delete_record_confirm')) ?>"><?= e(t('common.delete')) ?></button>
                 </form>
               </td>
             <?php else: ?>

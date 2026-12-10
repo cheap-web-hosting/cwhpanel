@@ -42,7 +42,7 @@ class CustomerDnsController
         $zones = app('db')->select('SELECT * FROM `dns_zones` WHERE `account_id` = ? ORDER BY `name`', [$accountId]);
 
         $content = view('customer/dns/index', [
-            'title' => 'DNS Zones',
+            'title' => t('dns.title_index'),
             'zones' => $zones,
         ], 'layouts/customer');
 
@@ -71,7 +71,7 @@ class CustomerDnsController
         $templates = app('db')->select('SELECT * FROM `dns_templates` ORDER BY `name`');
 
         $content = view('customer/dns/show', [
-            'title' => 'Zone: ' . $zoneName,
+            'title' => t('dns.title_show', ['name' => $zoneName]),
             'zone' => $zone,
             'records' => $records,
             'templates' => $templates,
@@ -201,7 +201,7 @@ class CustomerDnsController
                 return [];
             }
             $account = app('db')->selectOne('SELECT * FROM `accounts` WHERE `id` = ?', [$accountId]);
-            $v6 = (string) (app(\Modules\Network\Services\IpAllocatorService::class)->effectiveIpv6($account) ?? '');
+            $v6 = trim((string) ($account['ipv6_address'] ?? ''));
             return ($v6 !== '' && filter_var($v6, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) ? ['IPV6' => $v6] : [];
         } catch (\Throwable $e) {
             return [];
