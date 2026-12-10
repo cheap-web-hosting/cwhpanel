@@ -36,7 +36,7 @@ class CustomerWebsiteController
         );
 
         $content = view('customer/websites/index', [
-            'title' => 'My Websites',
+            'title' => t('website.title_index'),
             'websites' => $websites,
         ], 'layouts/customer');
 
@@ -76,7 +76,7 @@ class CustomerWebsiteController
         }
 
         $content = view('customer/websites/show', [
-            'title' => 'Website: ' . $website['label'],
+            'title' => t('website.title_show', ['label' => $website['label']]),
             'website' => $website,
             'has_cert' => $this->siteHasCert($website),
             'privacy' => $privacy['dirs'],
@@ -87,7 +87,7 @@ class CustomerWebsiteController
             'leech' => $this->leechSuspects($id),
             'ipEnabled' => $this->ipEnabled(),
             'sharedIp' => (string) env('PANEL_PUBLIC_IP', ''),
-            'accountIpv6' => (string) (app(\Modules\Network\Services\IpAllocatorService::class)->effectiveIpv6($account) ?? ''),
+            'accountIpv6' => (string) ($account['ipv6_address'] ?? ''),
         ], 'layouts/customer');
 
         return new Response((string)$content);
@@ -475,7 +475,7 @@ class CustomerWebsiteController
         }
 
         $content = view('customer/websites/nginx', [
-            'title' => 'Nginx Config: ' . $website['label'],
+            'title' => t('website.title_nginx', ['label' => $website['label']]),
             'website' => $website,
         ], 'layouts/customer');
 
@@ -493,10 +493,12 @@ class CustomerWebsiteController
         return '8.4';
     }
 
-    /** Ensure the account's pooled PHP pool for a version (settings applied). */
+    /** Ensure the account master for a version (settings applied, toggles kept). */
     private function ensurePhpPool(array $account, string $version, ?array $settings = null): void
     {
-        app(\Modules\Core\Services\PhpVersionsService::class)->ensurePool($account, $version, $settings);
+        $svc = app(\Modules\Core\Services\PhpVersionsService::class);
+        $enabled = $svc->enabledModules((string) $account['username'], $version);
+        $svc->ensureMaster($account, $version, $settings, $enabled);
     }
 
     public function phpOverview(): Response
@@ -508,7 +510,7 @@ class CustomerWebsiteController
             [$this->accountId()]
         );
         $content = view('customer/websites/php-overview', [
-            'title' => 'PHP Versions',
+            'title' => t('website.title_php_overview'),
             'websites' => $websites,
         ], 'layouts/customer');
 
@@ -521,15 +523,103 @@ class CustomerWebsiteController
         if (!$website) return Response::redirect('/panel/websites');
         $phpVersions = app(\Modules\Core\Services\PhpVersionsService::class)->installed();
         $settings = json_decode((string) ($website['php_settings'] ?? '{}'), true) ?: [];
+        $owner = app('db')->selectOne('SELECT `username` FROM `accounts` WHERE `id` = ?', [(int) $website['account_id']]);
         $content = view('customer/websites/php', [
-            'title' => 'PHP Settings: ' . $website['label'],
+            'title' => t('website.title_php', ['label' => $website['label']]),
             'website' => $website,
             'phpVersions' => $phpVersions,
             'options' => \Modules\Core\Services\PhpVersionsService::OPTIONS,
             'settings' => $settings,
+            'moduleCatalog' => \Modules\Core\Services\PhpVersionsService::TOGGLABLE,
+            'modulesLoaded' => app(\Modules\Core\Services\PhpVersionsService::class)->enabledModules((string) ($owner['username'] ?? ''), (string) ($website['php_version'] ?? '8.4')),
             'phpDirs' => app(\Modules\Websites\Services\PhpDirService::class)->forWebsite($id),
+            'pooled' => app(\Modules\Core\Services\PhpVersionsService::class)->isPooled($owner),
         ], 'layouts/customer');
         return new Response((string) $content);
+    }
+
+    public function moduleInstall(int $id, Request $request): Response
+    {
+        $accountId = $this->accountId();
+        $website = app('db')->selectOne('SELECT * FROM `websites` WHERE `id`=? AND `account_id`=?', [$id, $accountId]);
+        if (!$website) return Response::redirect('/panel/websites');
+
+        $module = strtolower(trim((string) $request->input('module', '')));
+        if (!in_array($module, \Modules\Core\Services\PhpVersionsService::TOGGLABLE, true)) {
+            app('session')->flash('error', 'Unknown PHP module.');
+            return Response::redirect('/panel/websites/' . $id . '/php');
+        }
+        $account = app('db')->selectOne('SELECT * FROM `accounts` WHERE `id` = ?', [(int) $website['account_id']]);
+        if ($account === null) return Response::redirect('/panel/websites');
+        if (app(\Modules\Core\Services\PhpVersionsService::class)->isPooled($account)) {
+            app('session')->flash('error', 'Extension toggles are not available on pooled PHP (per-account masters only).');
+            return Response::redirect('/panel/websites/' . $id . '/php');
+        }
+        $version = (string) ($website['php_version'] ?? '8.4');
+        // Module installs run dnf as root via the worker. Bound the abuse
+        // surface: no duplicate pending install for the same site, at most
+        // two pending per site, and a global cap on pending dnf installs.
+        $samePending = (int) app('db')->scalar(
+            "SELECT COUNT(*) FROM `jobs` WHERE `type`='php.module.install' AND `status`='pending' AND `payload` LIKE ?",
+            ['%"website_id":' . (int) $id . '%']
+        );
+        if ($samePending >= 2) {
+            app('session')->flash('error', 'A PHP module install is already pending for this site.');
+            return Response::redirect('/panel/websites/' . $id . '/php');
+        }
+        $totalPending = (int) app('db')->scalar(
+            "SELECT COUNT(*) FROM `jobs` WHERE `type`='php.module.install' AND `status`='pending'"
+        );
+        if ($totalPending >= 10) {
+            app('session')->flash('error', 'Too many module installs are pending platform-wide; try again later.');
+            return Response::redirect('/panel/websites/' . $id . '/php');
+        }
+        try {
+            app('db')->insert('jobs', [
+                'type' => 'php.module.install',
+                'status' => 'pending',
+                'payload' => json_encode(['version' => $version, 'module' => $module, 'website_id' => $id]),
+                'result' => null,
+                'attempts' => 0,
+                'max_attempts' => 2,
+                'available_at' => date('Y-m-d H:i:s'),
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+            audit('website.php.module.queued', 'website', $id, ['module' => $module, 'php_version' => $version]);
+            app('session')->flash('success', "PHP module {$module} queued for PHP {$version}: its package is installed if missing, then it is enabled for your sites only.");
+        } catch (\Throwable $e) {
+            app('session')->flash('error', 'Could not queue module install: ' . $e->getMessage());
+        }
+        return Response::redirect('/panel/websites/' . $id . '/php');
+    }
+
+    public function moduleRemove(int $id, Request $request): Response
+    {
+        $accountId = $this->accountId();
+        $website = app('db')->selectOne('SELECT * FROM `websites` WHERE `id`=? AND `account_id`=?', [$id, $accountId]);
+        if (!$website) return Response::redirect('/panel/websites');
+
+        $module = strtolower(trim((string) $request->input('module', '')));
+        if (!in_array($module, \Modules\Core\Services\PhpVersionsService::TOGGLABLE, true)) {
+            app('session')->flash('error', 'Unknown PHP module.');
+            return Response::redirect('/panel/websites/' . $id . '/php');
+        }
+        $account = app('db')->selectOne('SELECT * FROM `accounts` WHERE `id` = ?', [(int) $website['account_id']]);
+        if ($account === null) return Response::redirect('/panel/websites');
+        if (app(\Modules\Core\Services\PhpVersionsService::class)->isPooled($account)) {
+            app('session')->flash('error', 'Extension toggles are not available on pooled PHP (per-account masters only).');
+            return Response::redirect('/panel/websites/' . $id . '/php');
+        }
+        try {
+            app(\Modules\Core\Services\PhpVersionsService::class)->setModule(
+                (string) $account['username'], (string) ($website['php_version'] ?? '8.4'), $module, false
+            );
+            audit('website.php.module.disabled', 'website', $id, ['module' => $module]);
+            app('session')->flash('success', "PHP module {$module} disabled for this site's PHP runtime.");
+        } catch (\Throwable $e) {
+            app('session')->flash('error', 'Could not disable module: ' . $e->getMessage());
+        }
+        return Response::redirect('/panel/websites/' . $id . '/php');
     }
 
     public function updatePhpSettings(int $id, Request $request): Response

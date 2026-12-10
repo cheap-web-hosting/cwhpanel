@@ -2,14 +2,14 @@
 
 <div class="panel">
   <div class="panel-header">
-    <h2 class="panel-title">PHP versions per website</h2>
+    <h2 class="panel-title"><?= e(t('website.php_overview')) ?></h2>
   </div>
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Website</th><th>Domain</th><th>PHP version</th><th></th></tr></thead>
+      <thead><tr><th><?= e(t('website.website')) ?></th><th><?= e(t('common.domain')) ?></th><th><?= e(t('website.php_version')) ?></th><th></th></tr></thead>
       <tbody>
         <?php if (empty($websites)): ?>
-          <?= empty_state(4, 'You have no websites yet. New websites are added by your administrator.') ?>
+          <?= empty_state(4, t('common.no_websites')) ?>
         <?php else: ?>
           <?php foreach ($websites as $w): ?>
             <tr>
@@ -17,7 +17,7 @@
               <td><?= e($w['domain_name'] ?? '—') ?></td>
               <td><code><?= e($w['php_version'] ?? '—') ?></code></td>
               <td class="actions">
-                <a href="<?= e(url('panel/websites/' . $w['id'] . '/php')) ?>" class="btn btn-sm btn-primary">Change PHP version</a>
+                <a href="<?= e(url('panel/websites/' . $w['id'] . '/php')) ?>" class="btn btn-sm btn-primary"><?= e(t('website.change_php')) ?></a>
               </td>
             </tr>
           <?php endforeach; ?>
