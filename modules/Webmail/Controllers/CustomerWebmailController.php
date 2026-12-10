@@ -106,7 +106,7 @@ class CustomerWebmailController
         }
         $mailboxes = $this->myMailboxes();
         $content = view('customer/webmail/login', [
-            'title' => 'Webmail',
+            'title' => t('wm.title_login'),
             'mailboxes' => $mailboxes,
         ], 'layouts/customer');
         return new Response((string) $content);
@@ -284,7 +284,7 @@ class CustomerWebmailController
         }
 
         $content = view('customer/webmail/inbox', [
-            'title' => 'Webmail — ' . $folder,
+            'title' => t('wm.title_folder', ['folder' => $folder]),
             'email' => $email,
             'folder' => $folder,
             'folders' => $folders,
@@ -425,7 +425,7 @@ class CustomerWebmailController
         $draft = app('session')->pull('webmail_failed_draft', []);
         if (($draft['email'] ?? null) !== $state['email']) $draft = [];
         $content = view('customer/webmail/compose', [
-            'title' => 'Compose',
+            'title' => t('wm.title_compose'),
             'email' => $state['email'],
             'to' => $draft['to'] ?? (string) $request->query('to', ''),
             'cc' => $draft['cc'] ?? '',
@@ -455,7 +455,7 @@ class CustomerWebmailController
 
         $from = $this->extractEmail($message['from']);
         $content = view('customer/webmail/compose', [
-            'title' => 'Reply',
+            'title' => t('wm.title_reply'),
             'email' => $state['email'],
             'to' => $from,
             'subject' => 'Re: ' . ltrim((string) $message['subject'], 'Re: '),
@@ -585,6 +585,42 @@ class CustomerWebmailController
             app('session')->flash('error', $e->getMessage());
             return Response::redirect('/panel/webmail');
         }
+        return Response::redirectBack('/panel/webmail/inbox');
+    }
+
+    public function reportSpam(int $uid, Request $request): Response
+    {
+        $state = $this->sessionState();
+        if ($state === null) {
+            return Response::redirect('/panel/webmail');
+        }
+        $class = (string) $request->input('class', 'spam');
+        if (!in_array($class, ['spam', 'ham'], true)) {
+            $class = 'spam';
+        }
+
+        $accountId = $this->accountId();
+        $account = app('db')->selectOne('SELECT `username` FROM `accounts` WHERE `id` = ?', [$accountId]);
+
+        try {
+            $svc = app(WebmailService::class);
+            $stream = $this->openStream($state);
+            $raw = $svc->rawMessage($stream, $uid);
+            @imap_close($stream);
+
+            if ($account !== null) {
+                if (!module_enabled('spamassassin')) {
+                    app('session')->flash('error', 'Spam filtering is not available on this server.');
+                    return Response::redirectBack('/panel/webmail/inbox');
+                }
+                app(\Modules\SpamAssassin\Services\SpamService::class)->learn($account['username'], $class, $raw);
+            }
+        } catch (\RuntimeException $e) {
+            app('session')->flash('error', $e->getMessage());
+            return Response::redirect('/panel/webmail/inbox');
+        }
+
+        app('session')->flash('success', $class === 'spam' ? 'Reported as spam. Thank you!' : 'Reported as not spam. Thank you!');
         return Response::redirectBack('/panel/webmail/inbox');
     }
 
