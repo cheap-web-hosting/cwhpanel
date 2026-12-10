@@ -43,7 +43,7 @@ class CustomerBackupController {
             $backupUsageBytes = null;
         }
         $content = view('customer/backups/index', [
-            'title' => 'Backups',
+            'title' => t('backup.title_index'),
             'backups' => $backups,
             'encrypted' => !empty($account['backup_encrypted']),
             'backupUsageBytes' => $backupUsageBytes,
@@ -52,7 +52,7 @@ class CustomerBackupController {
         return new Response((string)$content);
     }
     public function create(): Response {
-        $content = view('customer/backups/form', ['title'=>'Create Backup'], 'layouts/customer');
+        $content = view('customer/backups/form', ['title'=>t('backup.title_create')], 'layouts/customer');
         return new Response((string)$content);
     }
 
@@ -249,7 +249,7 @@ class CustomerBackupController {
         $accountId = $this->accountId(); if (!$accountId) return Response::redirect('/panel');
         $schedules = app('db')->select('SELECT s.*, r.`name` AS remote_name FROM `backup_schedules` s LEFT JOIN `backup_remotes` r ON r.`id` = s.`remote_id` WHERE s.`account_id` = ? ORDER BY s.`id`', [$accountId]);
         $remotes = app('db')->select('SELECT * FROM `backup_remotes` WHERE `account_id` = ? ORDER BY `name`', [$accountId]);
-        $content = view('customer/backups/schedules', ['title' => 'Backup schedules', 'schedules' => $schedules, 'remotes' => $remotes, 'frequencies' => BackupService::FREQUENCIES, 'types' => BackupService::TYPES], 'layouts/customer');
+        $content = view('customer/backups/schedules', ['title' => t('backup.title_schedules'), 'schedules' => $schedules, 'remotes' => $remotes, 'frequencies' => BackupService::FREQUENCIES, 'types' => BackupService::TYPES], 'layouts/customer');
         return new Response((string)$content);
     }
 
@@ -331,7 +331,7 @@ class CustomerBackupController {
             unset($r['secret_encrypted']);
         }
         unset($r);
-        $content = view('customer/backups/remotes', ['title' => 'Remote storage', 'remotes' => $remotes], 'layouts/customer');
+        $content = view('customer/backups/remotes', ['title' => t('backup.title_remotes'), 'remotes' => $remotes], 'layouts/customer');
         return new Response((string)$content);
     }
 
