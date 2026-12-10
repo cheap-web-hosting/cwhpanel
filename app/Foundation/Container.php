@@ -135,7 +135,19 @@ class Container
             $name = $param->getName();
 
             if (array_key_exists($name, $parameters)) {
-                $args[] = $parameters[$name];
+                $value = $parameters[$name];
+                $type = $param->getType();
+                if (is_string($value)
+                    && $type instanceof ReflectionNamedType
+                    && $type->isBuiltin()
+                    && $type->getName() === 'int'
+                    && !preg_match('/^-?\d+$/', $value)) {
+                    // A route like /domains/{id} matched a non-numeric segment:
+                    // there is no such resource, so answer 404 instead of letting
+                    // reflection throw a TypeError (500).
+                    throw new HttpException(404, 'Not found.');
+                }
+                $args[] = $value;
                 continue;
             }
 
