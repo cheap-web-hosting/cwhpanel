@@ -66,8 +66,11 @@ class SecurityController {
         } catch (\Throwable $e) {
             $mysqlHosts = [];
         }
+        $botShieldOn = module_enabled('botshield');
+        $botShield = $botShieldOn ? app(\Modules\BotShield\Services\BotShieldService::class) : null;
+        $botShieldBlocks = $botShield !== null ? $botShield->recentBlocks(25) : [];
         // Admin blocks can target the whole host (firewalld) or a selected set
-        // of websites (nginx deny, same table customers use).
+        // of websites (nginx deny, the same table customers use).
         $websites = [];
         $siteDenies = [];
         $siteDeniesError = '';
@@ -83,10 +86,10 @@ class SecurityController {
                   ORDER BY den.`created_at` DESC LIMIT 200'
             );
         } catch (\Throwable $e) {
-            // Pre-migration or DB error: the page must say so, never look empty.
+            // Pre-migration or DB error: say so, never look empty.
             $siteDeniesError = $e->getMessage();
         }
-        $content = view('admin/security/firewall', ['title'=>'Firewall','rules'=>$rules,'attacks'=>$attacks,'ports'=>$ports,'stateError'=>$ports['error'] ?? '','mysqlRemote'=>$mysqlRemote,'mysqlHosts'=>$mysqlHosts,'websites'=>$websites,'siteDenies'=>$siteDenies,'siteDeniesError'=>$siteDeniesError], 'layouts/admin');
+        $content = view('admin/security/firewall', ['title'=>'Firewall','rules'=>$rules,'attacks'=>$attacks,'ports'=>$ports,'stateError'=>$ports['error'] ?? '','mysqlRemote'=>$mysqlRemote,'mysqlHosts'=>$mysqlHosts,'botShield'=>$botShield !== null ? $botShield->config() : null,'botShieldBlocks'=>$botShieldBlocks,'botShieldLastSweep'=>$botShield !== null ? $botShield->lastSweep() : null,'websites'=>$websites,'siteDenies'=>$siteDenies,'siteDeniesError'=>$siteDeniesError], 'layouts/admin');
         return new Response((string)$content);
     }
     public function block(Request $request): Response {
@@ -271,7 +274,7 @@ class SecurityController {
             unset($s);
             $blocks = $waf->recentBlocks(null, 50);
         }
-        $content = view('admin/security/waf', ['title'=>'Web Application Firewall','wafInstalled'=>$wafInstalled,'sites'=>$sites,'blocks'=>$blocks], 'layouts/admin');
+        $content = view('admin/security/waf', ['title'=>t('sec.title_waf'),'wafInstalled'=>$wafInstalled,'sites'=>$sites,'blocks'=>$blocks], 'layouts/admin');
         return new Response((string)$content);
     }
     public function adminAntivirus(): Response {
@@ -287,7 +290,7 @@ class SecurityController {
         } catch (\Throwable $e) {
             $mailAvError = $e->getMessage();
         }
-        $content = view('admin/security/antivirus', ['title'=>'Antivirus','scans'=>$scans,'accounts'=>$accounts,'mailAv'=>$mailAv,'mailAvError'=>$mailAvError], 'layouts/admin');
+        $content = view('admin/security/antivirus', ['title'=>t('sec.title_av'),'scans'=>$scans,'accounts'=>$accounts,'mailAv'=>$mailAv,'mailAvError'=>$mailAvError], 'layouts/admin');
         return new Response((string)$content);
     }
 
@@ -368,7 +371,7 @@ class SecurityController {
             [$accountId]
         ) : [];
         $sslLink = '/panel/ssl';
-        $content = view('customer/security/index', ['title'=>'Security','events'=>$events,'myIps'=>$myIps,'sslLink'=>$sslLink], 'layouts/customer');
+        $content = view('customer/security/index', ['title'=>t('sec.title_index'),'events'=>$events,'myIps'=>$myIps,'sslLink'=>$sslLink], 'layouts/customer');
         return new Response((string)$content);
     }
     public function customerBlockIp(Request $request): Response {
@@ -496,7 +499,7 @@ class SecurityController {
             app('session')->flash('error', 'SSH keys unavailable: ' . $e->getMessage());
         }
         $content = view('customer/security/ssh', [
-            'title' => 'SSH Access',
+            'title' => t('sec.title_ssh'),
             'account' => $account,
             'keys' => $keys,
             'shell' => $svc->shell($account['username']),
@@ -660,7 +663,7 @@ class SecurityController {
         }
         $wafInstalled = app(\Modules\Security\Services\WafService::class)->installed();
         $blocksError = isset($waf) ? ($waf->lastError() ?? '') : '';
-        $content = view('customer/security/waf', ['title'=>'Web Application Firewall','settings'=>$settings,'wafInstalled'=>$wafInstalled,'blocks'=>$blocks,'blocksError'=>$blocksError], 'layouts/customer');
+        $content = view('customer/security/waf', ['title'=>t('sec.title_waf'),'settings'=>$settings,'wafInstalled'=>$wafInstalled,'blocks'=>$blocks,'blocksError'=>$blocksError], 'layouts/customer');
         return new Response((string)$content);
     }
     public function customerWafToggle(Request $request): Response {
@@ -848,7 +851,7 @@ class SecurityController {
     public function customerAntivirus(): Response {
         $accountId = $this->accountId();
         $scans = $accountId ? app('db')->select("SELECT * FROM `security_scans` WHERE `account_id`=? ORDER BY `id` DESC LIMIT 20",[$accountId]) : [];
-        $content = view('customer/security/antivirus', ['title'=>'Antivirus','scans'=>$scans], 'layouts/customer');
+        $content = view('customer/security/antivirus', ['title'=>t('sec.title_av'),'scans'=>$scans], 'layouts/customer');
         return new Response((string)$content);
     }
     public function customerAntivirusScan(Request $request): Response {
