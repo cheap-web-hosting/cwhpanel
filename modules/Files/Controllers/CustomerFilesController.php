@@ -49,7 +49,7 @@ class CustomerFilesController
         }
 
         $html = view('customer/files/edit', [
-            'title' => 'Edit: ' . basename($path),
+            'title' => t('file.title_edit', ['name' => basename($path)]),
             'account' => $username,
             'path' => $path,
             'content' => $content,
@@ -263,7 +263,7 @@ class CustomerFilesController
         }
 
         $html = view('customer/files/index', [
-            'title' => 'File Manager',
+            'title' => t('file.title_manager'),
             'account' => $username,
             'path' => $data['path'],
             'entries' => $entries,

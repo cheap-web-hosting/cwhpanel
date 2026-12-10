@@ -16,11 +16,11 @@ class CustomerCronController {
         $accountId = $this->accountId(); if (!$accountId) return Response::redirect('/panel');
         try { app(CronService::class)->refreshFromState($accountId); } catch (\Throwable $e) { app('logger')->warning('Customer cron refresh failed: ' . $e->getMessage()); }
         $jobs = app('db')->select("SELECT * FROM `cron_jobs` WHERE `account_id`=? ORDER BY `id` DESC",[$accountId]);
-        $content = view('customer/cron/index', ['title'=>'Cron Jobs','jobs'=>$jobs], 'layouts/customer');
+        $content = view('customer/cron/index', ['title'=>t('cron.title_index'),'jobs'=>$jobs], 'layouts/customer');
         return new Response((string)$content);
     }
     public function create(): Response {
-        $content = view('customer/cron/form', ['title'=>'Add Cron Job','old'=>[]], 'layouts/customer');
+        $content = view('customer/cron/form', ['title'=>t('cron.title_add'),'old'=>[]], 'layouts/customer');
         return new Response((string)$content);
     }
     public function store(Request $request): Response {

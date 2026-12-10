@@ -15,11 +15,11 @@ class CustomerFtpController {
     public function index(): Response {
         $accountId = $this->accountId(); if (!$accountId) return Response::redirect('/panel');
         $accounts = app('db')->select("SELECT * FROM `ftp_accounts` WHERE `account_id`=? ORDER BY `username`",[$accountId]);
-        $content = view('customer/ftp/index', ['title'=>'FTP Accounts','accounts'=>$accounts], 'layouts/customer');
+        $content = view('customer/ftp/index', ['title'=>t('ftp.title_index'),'accounts'=>$accounts], 'layouts/customer');
         return new Response((string)$content);
     }
     public function create(): Response {
-        $content = view('customer/ftp/form', ['title'=>'Add FTP Account','old'=>[]], 'layouts/customer');
+        $content = view('customer/ftp/form', ['title'=>t('ftp.title_add'),'old'=>[]], 'layouts/customer');
         return new Response((string)$content);
     }
     public function store(Request $request): Response {

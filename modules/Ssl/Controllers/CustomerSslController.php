@@ -40,7 +40,7 @@ class CustomerSslController
         );
 
         $content = view('customer/ssl/index', [
-            'title' => 'SSL Certificates',
+            'title' => t('ssl.title_index'),
             'certs' => $certs,
         ], 'layouts/customer');
 
@@ -53,7 +53,7 @@ class CustomerSslController
         $domains = app('db')->select('SELECT * FROM `domains` WHERE `account_id` = ? AND `status` = ? ORDER BY `name`', [$accountId, 'active']);
 
         $content = view('customer/ssl/form', [
-            'title' => 'Issue Certificate',
+            'title' => t('ssl.title_issue'),
             'domains' => $domains,
         ], 'layouts/customer');
 
@@ -225,7 +225,7 @@ class CustomerSslController
         if ($cert === null) return Response::redirect('/panel/ssl');
 
         $content = view('customer/ssl/show', [
-            'title' => 'Certificate: ' . ($cert['domain_name'] ?? ''),
+            'title' => t('ssl.title_show', ['domain' => $cert['domain_name'] ?? '']),
             'cert' => $cert,
         ], 'layouts/customer');
 
