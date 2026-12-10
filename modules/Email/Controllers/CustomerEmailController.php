@@ -48,7 +48,7 @@ class CustomerEmailController {
             "SELECT mb.*, d.`domain` FROM `mailboxes` mb LEFT JOIN `mail_domains` d ON d.`id`=mb.`domain_id` WHERE mb.`account_id`=? ORDER BY mb.`email`",
             [$accountId]
         );
-        $content = view('customer/email/mailboxes', ['title'=>'Mailboxes','hostDomains'=>$hostDomains,'mailboxes'=>$mailboxes,'quotaMax'=>MailService::mailboxQuotaMax($accountId)], 'layouts/customer');
+        $content = view('customer/email/mailboxes', ['title'=>t('email.title_mailboxes'),'hostDomains'=>$hostDomains,'mailboxes'=>$mailboxes,'quotaMax'=>MailService::mailboxQuotaMax($accountId)], 'layouts/customer');
         return new Response((string) $content);
     }
     public function forwarders(): Response {
@@ -57,13 +57,13 @@ class CustomerEmailController {
             "SELECT f.*, d.`domain` FROM `forwarders` f JOIN `mail_domains` d ON d.`id`=f.`domain_id` WHERE f.`account_id`=? ORDER BY f.`source`",
             [$accountId]
         );
-        $content = view('customer/email/forwarders', ['title'=>'Forwarders','forwarders'=>$forwarders,'domainOptions'=>$this->domainOptions($accountId)], 'layouts/customer');
+        $content = view('customer/email/forwarders', ['title'=>t('email.forwarders'),'forwarders'=>$forwarders,'domainOptions'=>$this->domainOptions($accountId)], 'layouts/customer');
         return new Response((string) $content);
     }
     public function catchall(): Response {
         $accountId = $this->accountId(); if (!$accountId) return Response::redirect('/panel');
         $domains = $this->mailDomainRows($accountId);
-        $content = view('customer/email/catchall', ['title'=>'Catch-all addresses','domains'=>$domains], 'layouts/customer');
+        $content = view('customer/email/catchall', ['title'=>t('email.title_catchall'),'domains'=>$domains], 'layouts/customer');
         return new Response((string) $content);
     }
     public function lists(): Response {
@@ -78,7 +78,7 @@ class CustomerEmailController {
         foreach ($lists as $l) {
             $counts[(int) $l['id']] = count($members[(int) $l['id']] ?? []);
         }
-        $content = view('customer/email/lists', ['title'=>'Mailing lists','lists'=>$lists,'listCounts'=>$counts,'listMembers'=>$members,'domainOptions'=>$this->domainOptions($accountId)], 'layouts/customer');
+        $content = view('customer/email/lists', ['title'=>t('email.mailing_lists'),'lists'=>$lists,'listCounts'=>$counts,'listMembers'=>$members,'domainOptions'=>$this->domainOptions($accountId)], 'layouts/customer');
         return new Response((string) $content);
     }
     /** @return array<int,array> members keyed by mailing-list id (one batched query) */
@@ -208,7 +208,7 @@ class CustomerEmailController {
         if (!$domain) return Response::redirect('/panel/email');
         $mailboxes = app('db')->select("SELECT * FROM `mailboxes` WHERE `domain_id`=? ORDER BY `email`",[$id]);
         $forwarders = app('db')->select("SELECT * FROM `forwarders` WHERE `domain_id`=? ORDER BY `source`",[$id]);
-        $content = view('customer/email/show', ['title'=>'Mail: '.$domain['domain'],'domain'=>$domain,'mailboxes'=>$mailboxes,'forwarders'=>$forwarders,'lists'=>app(MailingListService::class)->forDomain($id),'listMembers'=>self::listMembers($id),'quotaMax'=>MailService::mailboxQuotaMax($accountId)], 'layouts/customer');
+        $content = view('customer/email/show', ['title'=>t('email.title_domain', ['domain'=>$domain['domain']]),'domain'=>$domain,'mailboxes'=>$mailboxes,'forwarders'=>$forwarders,'lists'=>app(MailingListService::class)->forDomain($id),'listMembers'=>self::listMembers($id),'quotaMax'=>MailService::mailboxQuotaMax($accountId)], 'layouts/customer');
         return new Response((string) $content);
     }
     /** @return array<int,array> members keyed by list id */
@@ -388,7 +388,7 @@ class CustomerEmailController {
         if (!$mb) return Response::redirect('/panel/email');
         $state = app(\Modules\Email\Services\SieveService::class)->forMailbox($mid);
         $content = view('customer/email/filters', [
-            'title' => 'Filters & Autoresponder: ' . $mb['email'],
+            'title' => t('email.title_filters', ['email' => $mb['email']]),
             'mailbox' => $mb,
             'auto' => $state['auto'],
             'filters' => $state['filters'],

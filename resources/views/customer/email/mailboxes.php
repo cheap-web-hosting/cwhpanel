@@ -7,7 +7,7 @@
       <?php foreach ($hostDomains as $hd): ?><option value="<?= e($hd['name']) ?>"><?= e($hd['name']) ?></option><?php endforeach; ?>
     </select></label>
     <label class="field" style="flex:2 1 150px;margin:0"><span class="field-label"><?= e(t('common.password')) ?></span><input class="input" type="password" autocomplete="new-password" name="password" placeholder="<?= e(t('common.min_chars')) ?>" title="<?= e(t('common.min_chars')) ?>" required minlength="8"></label>
-    <label class="field" style="flex:0 0 auto;margin:0"><span class="field-label"><?= e(t('common.quota')) ?></span><span style="display:inline-flex;align-items:center;gap:6px"><input class="input" type="number" name="quota_mb" value="100" min="1"<?= $quotaMax > 0 ? ' max="' . (int) $quotaMax . '"' : '' ?> inputmode="numeric" aria-label="Quota in megabytes" style="width:84px;min-width:0"><span class="text-muted" style="font-size:13px">MB<?= $quotaMax > 0 ? ' (max ' . (int) $quotaMax . ')' : '' ?></span></span></label>
+    <label class="field" style="flex:0 0 auto;margin:0"><span class="field-label"><?= e(t('common.quota')) ?></span><span style="display:inline-flex;align-items:center;gap:6px"><input class="input" type="number" name="quota_mb" value="100" min="1"<?= $quotaMax > 0 ? ' max="' . (int) $quotaMax . '"' : '' ?> inputmode="numeric" aria-label="<?= e(t('common.quota_mb')) ?>" style="width:84px;min-width:0"><span class="text-muted" style="font-size:13px">MB<?= $quotaMax > 0 ? ' (max ' . (int) $quotaMax . ')' : '' ?></span></span></label>
     <button type="submit" class="btn btn-primary"><?= e(t('common.create_account')) ?></button>
   </form>
   <?php if (empty($hostDomains)): ?><p class="text-muted" style="margin:12px 0 0"><?= e(t('common.add_domain_first')) ?></p><?php endif; ?>
@@ -16,7 +16,7 @@
 <h2 class="section-title"><?= e(t('common.email_accounts')) ?></h2>
 <div class="panel">
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>Email</th><th><?= e(t('common.quota')) ?></th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th><?= e(t('common.email')) ?></th><th><?= e(t('common.quota')) ?></th><th><?= e(t('common.status')) ?></th><th></th></tr></thead>
     <tbody>
       <?php if (empty($mailboxes)): ?><?= empty_state(4, t('common.no_email_accounts')) ?>
       <?php else: foreach ($mailboxes as $mb): ?>
