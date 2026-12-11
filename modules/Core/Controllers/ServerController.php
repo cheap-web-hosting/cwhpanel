@@ -21,7 +21,7 @@ class ServerController
     public function overview(): Response
     {
         $content = view('admin/server/overview', [
-            'title' => 'Server Overview',
+            'title' => t('adm.title_server_overview'),
             'system' => $this->systemInfo->snapshot(),
         ], 'layouts/admin');
 
@@ -74,7 +74,7 @@ class ServerController
         }
 
         $content = view('admin/server/services', [
-            'title' => 'Services',
+            'title' => t('adm.title_services'),
             'statuses' => $statuses,
             'agentError' => $agentError,
         ], 'layouts/admin');
@@ -426,7 +426,7 @@ class ServerController
         }
 
         $content = view('admin/server/hostname', [
-            'title' => 'Hostname',
+            'title' => t('adm.title_hostname'),
             'current' => $current,
             'domain' => $svc->parentDomain($current),
             'dns' => $dns,

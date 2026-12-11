@@ -6,23 +6,23 @@ $cert = $cert ?? null;
 $status = $status ?? null;
 
 $dnsLabel = [
-    'direct' => ['is-warning-does-not-exist', 'resolves to this server'],
-    'remote' => ['status-disabled', 'resolves elsewhere (CDN/proxy?)'],
-    'none' => ['status-disabled', 'does not resolve (Let\'s Encrypt will fail)'],
-    'unknown' => ['status-disabled', 'unknown'],
+    'direct' => ['is-warning-does-not-exist', t('adm.dns_direct')],
+    'remote' => ['status-disabled', t('adm.dns_remote')],
+    'none' => ['status-disabled', t('adm.dns_none')],
+    'unknown' => ['status-disabled', t('adm.dns_unknown')],
 ][$dns['state']] ?? ['status-disabled', $dns['state']];
 ?>
 <div class="panel">
-  <div class="panel-header"><h2 class="panel-title">Server hostname</h2></div>
+  <div class="panel-header"><h2 class="panel-title"><?= e(t('adm.server_hostname')) ?></h2></div>
   <div style="padding:16px">
     <p style="margin-top:0">
-      Current hostname: <strong><?= e($current) ?></strong>
-      <span style="color:#666">(domain <code><?= e($domain) ?></code>)</span>
+      <?= e(t('adm.current_hostname')) ?> <strong><?= e($current) ?></strong>
+      <span style="color:#666"><?= e(t('adm.domain_paren', ['domain' => $domain])) ?></span>
     </p>
     <p style="margin:0 0 4px">
-      DNS:
+      <?= e(t('adm.dns_label')) ?>
       <?php if (in_array($dns['state'], ['direct'], true)): ?>
-        <span class="status status-active">resolves to this server</span>
+        <span class="status status-active"><?= e(t('adm.dns_direct')) ?></span>
       <?php else: ?>
         <span class="status status-disabled"><?= e($dnsLabel[1]) ?></span>
       <?php endif; ?>
@@ -31,54 +31,51 @@ $dnsLabel = [
       <?php endif; ?>
     </p>
     <p style="margin:0 0 8px">
-      Certificate:
+      <?= e(t('adm.certificate')) ?>
       <?php if ($cert !== null): ?>
         CN=<code><?= e((string) $cert['cn']) ?></code>,
-        expires in <?= (int) $cert['days'] ?> days
-        <?php if (!empty($cert['sans'])): ?> (SANs: <code><?= e(implode(', ', (array) $cert['sans'])) ?></code>)<?php endif; ?>
+        <?= e(t('adm.expires_in', ['days' => (int) $cert['days']])) ?>
+        <?php if (!empty($cert['sans'])): ?> (<?= e(t('adm.sans')) ?> <code><?= e(implode(', ', (array) $cert['sans'])) ?></code>)<?php endif; ?>
       <?php else: ?>
-        <span class="status status-disabled">none installed</span>
+        <span class="status status-disabled"><?= e(t('adm.none_installed')) ?></span>
       <?php endif; ?>
     </p>
     <form method="post" action="<?= e(url('admin/server/hostname/reprovision')) ?>" class="inline-form">
       <?= csrf_field() ?>
-      <button type="submit" class="btn btn-sm">Re-run provisioning (DNS + TLS)</button>
+      <button type="submit" class="btn btn-sm"><?= e(t('adm.rerun_provisioning')) ?></button>
     </form>
-    <p style="color:#666;margin:8px 0 0">Re-applies /etc/hosts, the local DNS zone (A/AAAA, MX, SPF, DKIM, DMARC), the mail identity and the TLS certificate for the current hostname.</p>
+    <p style="color:#666;margin:8px 0 0"><?= e(t('adm.reprovision_hint')) ?></p>
   </div>
 </div>
 
 <div class="panel">
-  <div class="panel-header"><h2 class="panel-title">Change hostname</h2></div>
+  <div class="panel-header"><h2 class="panel-title"><?= e(t('adm.change_hostname')) ?></h2></div>
   <div style="padding:16px">
     <p style="margin-top:0;color:#666">
-      Changing the hostname cascades through the system hostname, <code>/etc/hosts</code>, the local DNS zone
-      (including SPF/DKIM/DMARC), the postfix mail identity, the panel vhost and a fresh Let's Encrypt certificate —
-      which also becomes the certificate for nginx, postfix (587/465), dovecot (143/993) and vsftpd.
+      <?= e(t('adm.hostname_cascade')) ?>
     </p>
     <p style="margin:0 0 10px;color:#8a6d3b;background:#fcf8e3;border:1px solid #faebcc;padding:8px;border-radius:4px">
-      Before changing: point the new hostname's DNS at this server. Let's Encrypt can only issue the certificate once it resolves here
-      (you can change now and re-run provisioning later — the page will show the failure).
+      <?= e(t('adm.hostname_before')) ?>
     </p>
     <form method="post" action="<?= e(url('admin/server/hostname/change')) ?>" class="inline-form">
       <?= csrf_field() ?>
       <input type="text" name="fqdn" value="<?= e($current) ?>" placeholder="panel.example.com" style="min-width:280px">
       <button type="submit" class="btn btn-sm btn-danger"
-              data-confirm="Change the server hostname and re-issue the certificate? This briefly reloads nginx, postfix, dovecot and restarts vsftpd.">Change hostname</button>
+              data-confirm="<?= e(t('adm.change_hostname_confirm')) ?>"><?= e(t('adm.change_hostname')) ?></button>
     </form>
   </div>
 </div>
 
 <?php if (is_array($status) && !empty($status['steps'])): ?>
 <div class="panel">
-  <div class="panel-header"><h2 class="panel-title">Last change (<?= e((string) ($status['fqdn'] ?? '')) ?><?= isset($status['at']) ? ' — ' . e((string) $status['at']) : '' ?>)</h2></div>
+  <div class="panel-header"><h2 class="panel-title"><?= e(t('adm.last_change', ['hostname' => (string) ($status['fqdn'] ?? ''), 'date' => isset($status['at']) ? ' - ' . (string) $status['at'] : ''])) ?></h2></div>
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>Step</th><th>Result</th><th>Detail</th></tr></thead>
+    <thead><tr><th><?= e(t('adm.step')) ?></th><th><?= e(t('adm.result')) ?></th><th><?= e(t('adm.detail')) ?></th></tr></thead>
     <tbody>
       <?php foreach ($status['steps'] as $s): ?>
         <tr>
           <td><?= e((string) $s['step']) ?></td>
-          <td><?= !empty($s['ok']) ? '<span class="status status-active">ok</span>' : '<span class="status status-disabled">failed</span>' ?></td>
+          <td><?= !empty($s['ok']) ? '<span class="status status-active">' . e(t('adm.ok')) . '</span>' : '<span class="status status-disabled">' . e(t('adm.failed')) . '</span>' ?></td>
           <td style="color:#666"><?= e((string) $s['detail']) ?></td>
         </tr>
       <?php endforeach; ?>

@@ -8,12 +8,12 @@
     <form method="post" action="<?= e(url('admin/server/nginx/action')) ?>" class="inline-form">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="test">
-      <button type="submit" class="btn">Test configuration (nginx -t)</button>
+      <button type="submit" class="btn"><?= e(t('adm.test_config')) ?></button>
     </form>
     <form method="post" action="<?= e(url('admin/server/nginx/action')) ?>" class="inline-form">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="reload">
-      <button type="submit" class="btn btn-primary" data-confirm="Reload nginx (applies vhost changes)?">Reload nginx</button>
+      <button type="submit" class="btn btn-primary" data-confirm="<?= e(t('adm.confirm_reload_nginx')) ?>"><?= e(t('adm.reload_nginx')) ?></button>
     </form>
   </div>
   <?php if ($testOutput !== ''): ?>
@@ -21,13 +21,13 @@
   <?php endif; ?>
 </div>
 
-<h2 class="section-title">Vhosts (conf.d)</h2>
+<h2 class="section-title"><?= e(t('adm.vhosts')) ?></h2>
 <div class="panel">
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>File</th><th>Size</th><th>Modified</th></tr></thead>
+    <thead><tr><th><?= e(t('adm.file')) ?></th><th><?= e(t('adm.size')) ?></th><th><?= e(t('adm.modified')) ?></th></tr></thead>
     <tbody>
       <?php if (empty($vhosts)): ?>
-        <?= empty_state(3, 'No vhosts listed.') ?>
+        <?= empty_state(3, t('adm.no_vhosts')) ?>
       <?php else: ?>
         <?php foreach ($vhosts as $v): ?>
           <tr>

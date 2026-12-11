@@ -3,12 +3,12 @@
   <div class="flash flash-error" role="alert"><?= e($agentError) ?></div>
 <?php endif; ?>
 <div class="panel">
-  <div class="panel-header"><h2 class="panel-title">Host services</h2></div>
+  <div class="panel-header"><h2 class="panel-title"><?= e(t('adm.host_services')) ?></h2></div>
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>Service</th><th>State</th><th class="actions">Actions</th></tr></thead>
+    <thead><tr><th><?= e(t('adm.service')) ?></th><th><?= e(t('adm.state')) ?></th><th class="actions"><?= e(t('website.actions')) ?></th></tr></thead>
     <tbody>
       <?php if (empty($statuses)): ?>
-        <?= empty_state(3, 'No services reported.') ?>
+        <?= empty_state(3, t('adm.no_services')) ?>
       <?php else: ?>
         <?php foreach ($statuses as $s): ?>
           <tr>
@@ -20,20 +20,20 @@
                   <?= csrf_field() ?>
                   <input type="hidden" name="service" value="<?= e($s['name']) ?>">
                   <input type="hidden" name="action" value="restart">
-                  <button type="submit" class="btn btn-sm" data-confirm="Restart <?= e($s['name']) ?>?">Restart</button>
+                  <button type="submit" class="btn btn-sm" data-confirm="<?= e(t('adm.confirm_restart', ['name' => $s['name']])) ?>"><?= e(t('adm.restart')) ?></button>
                 </form>
                 <form method="post" action="<?= e(url('admin/server/services/control')) ?>" class="inline-form">
                   <?= csrf_field() ?>
                   <input type="hidden" name="service" value="<?= e($s['name']) ?>">
                   <input type="hidden" name="action" value="stop">
-                  <button type="submit" class="btn btn-sm btn-danger" data-confirm="Stop <?= e($s['name']) ?>?">Stop</button>
+                  <button type="submit" class="btn btn-sm btn-danger" data-confirm="<?= e(t('adm.confirm_stop', ['name' => $s['name']])) ?>"><?= e(t('adm.stop')) ?></button>
                 </form>
               <?php else: ?>
                 <form method="post" action="<?= e(url('admin/server/services/control')) ?>" class="inline-form">
                   <?= csrf_field() ?>
                   <input type="hidden" name="service" value="<?= e($s['name']) ?>">
                   <input type="hidden" name="action" value="start">
-                  <button type="submit" class="btn btn-sm btn-primary">Start</button>
+                  <button type="submit" class="btn btn-sm btn-primary"><?= e(t('adm.start')) ?></button>
                 </form>
               <?php endif; ?>
             </td>
@@ -42,5 +42,5 @@
       <?php endif; ?>
     </tbody>
   </table></div>
-  <p style="padding:0 16px 16px;color:#666">Service names are restricted to a curated allowlist enforced by the privileged agent.</p>
+  <p style="padding:0 16px 16px;color:#666"><?= e(t('adm.service_allowlist')) ?></p>
 </div>
