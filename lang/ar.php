@@ -53,6 +53,25 @@ return [
     'common.min_chars' => '8 أحرف على الأقل',
     'common.cancel' => 'إلغاء',
     'common.quota_mb' => 'الحصة بالميغابايت',
+    'mail.bw_warn_subject' => '[استضافة] النطاق الترددي عند :pct% (:user)',
+    'mail.bw_warn_body' => 'استخدم الحساب :user ‏:used MB من :limit MB (:pct%) هذا الشهر.
+عند 100% تُوقف المواقع تلقائيًا.
+',
+    'mail.bw_suspend_subject' => '[استضافة] تجاوز النطاق الترددي - أُوقفت المواقع (:user)',
+    'mail.bw_suspend_body' => 'استخدم الحساب :user ‏:used MB من :limit MB هذا الشهر.
+كل المواقع تجيب الآن 503 حتى ينخفض الاستخدام (شهر جديد أو حزمة مرقّاة).
+',
+    'mail.wd_down_subject' => '[cwhpanel] متوقف: :label (:host)',
+    'mail.wd_recover_subject' => '[cwhpanel] تعافى: :label (:host)',
+    'mail.wd_failing' => 'فاشل',
+    'mail.wd_recovered' => 'تعافى',
+    'mail.wd_host' => 'المضيف:',
+    'mail.wd_time' => 'الوقت:',
+    'mail.wd_detail' => 'التفصيل:',
+    'mail.wd_restart_note' => 'حاول المراقب إعادة تشغيل تلقائية. انظر الإدارة -> المراقبة -> المراقب.',
+    'mail.vuln_subject' => '[CWHPanel] :cve و:count نتيجة حرجة/عالية مفتوحة',
+    'mail.vuln_intro' => 'وجدت مراقبة الثغرات مشاكل حرجة/عالية جديدة:',
+    'mail.vuln_review' => 'المراجعة:',
     'ui.A PHP module install is already pending for this site.' => 'تثبيت وحدة PHP معلق بالفعل لهذا الموقع.',
     'ui.A display name is required (max 191 characters).' => 'اسم العرض مطلوب (191 حرفًا كحد أقصى).',
     'ui.A mailbox with that address already exists.' => 'يوجد صندوق بريد بهذا العنوان بالفعل.',

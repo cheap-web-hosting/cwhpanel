@@ -279,6 +279,14 @@ if (!function_exists('tx')) {
     }
 }
 
+if (!function_exists('tl')) {
+    /** Translate with an explicit locale (mail recipients, queued work). */
+    function tl(string $key, array $args = [], ?string $locale = null): string
+    {
+        return \App\Foundation\I18n\Translator::get($key, $args, $locale);
+    }
+}
+
 if (!function_exists('locale')) {
     function locale(): string
     {

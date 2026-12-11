@@ -53,6 +53,25 @@ return [
     'common.min_chars' => 'Minimum 8 characters',
     'common.cancel' => 'Cancel',
     'common.quota_mb' => 'Quota in megabytes',
+    'mail.bw_warn_subject' => '[hosting] Bandwidth at :pct% (:user)',
+    'mail.bw_warn_body' => 'Account :user used :used MB of :limit MB (:pct%) this month.
+At 100% the websites are suspended automatically.
+',
+    'mail.bw_suspend_subject' => '[hosting] Bandwidth exceeded - sites suspended (:user)',
+    'mail.bw_suspend_body' => 'Account :user used :used MB of :limit MB this month.
+All websites now answer 503 until usage drops (new month or upgraded package).
+',
+    'mail.wd_down_subject' => '[cwhpanel] DOWN: :label (:host)',
+    'mail.wd_recover_subject' => '[cwhpanel] RECOVERED: :label (:host)',
+    'mail.wd_failing' => 'Failing',
+    'mail.wd_recovered' => 'Recovered',
+    'mail.wd_host' => 'Host:',
+    'mail.wd_time' => 'Time:',
+    'mail.wd_detail' => 'Detail:',
+    'mail.wd_restart_note' => 'The watchdog attempted an automatic restart. See Admin -> Monitoring -> Watchdog.',
+    'mail.vuln_subject' => '[CWHPanel] :cve and :count open critical/high finding(s)',
+    'mail.vuln_intro' => 'The vulnerability watch found new critical/high issues:',
+    'mail.vuln_review' => 'Review:',
     'validation.required' => 'The :field field is required.',
     'validation.email' => 'The :field must be a valid email address.',
     'validation.min' => 'The :field must be at least :min characters.',

@@ -7,7 +7,7 @@ namespace Modules\Packages\Services;
 /**
  * Bandwidth enforcement (per hosting package).
  *
- * A daily sweep (scripts/bandwidth-sweep.php cron) totals each active
+ * A daily sweep (watch.bandwidth watchdog check) totals each active
  * account's served bytes via TrafficService and compares against the
  * package's bandwidth_mb:
  *   - 80% / 95%: warning email to the account email (once per flag/month).
@@ -276,12 +276,13 @@ class BandwidthService
         }
         $mb = round($bytes / 1048576, 1);
         $pct = (int) round($threshold * 100);
+        $locale = \App\Foundation\I18n\RecipientLocale::forAccount($account);
         $subject = $suspended
-            ? "[hosting] Bandwidth exceeded — sites suspended ({$account['username']})"
-            : "[hosting] Bandwidth at {$pct}% ({$account['username']})";
+            ? tl('mail.bw_suspend_subject', ['user' => $account['username']], $locale)
+            : tl('mail.bw_warn_subject', ['pct' => $pct, 'user' => $account['username']], $locale);
         $body = $suspended
-            ? "Account {$account['username']} used {$mb} MB of {$limitMb} MB this month.\nAll websites now answer 503 until usage drops (new month or upgraded package).\n"
-            : "Account {$account['username']} used {$mb} MB of {$limitMb} MB ({$pct}%) this month.\nAt 100% the websites are suspended automatically.\n";
+            ? tl('mail.bw_suspend_body', ['user' => $account['username'], 'used' => $mb, 'limit' => $limitMb], $locale)
+            : tl('mail.bw_warn_body', ['user' => $account['username'], 'used' => $mb, 'limit' => $limitMb, 'pct' => $pct], $locale);
         $host = gethostname() ?: 'server';
         $ok = (bool) @mail($to, $subject, $body, "From: cwhpanel@{$host}\r\nX-Auto-Response-Suppress: All\r\n");
         if (!$ok) {

@@ -53,6 +53,25 @@ return [
     'common.min_chars' => '8 caractères minimum',
     'common.cancel' => 'Annuler',
     'common.quota_mb' => 'Quota en mégaoctets',
+    'mail.bw_warn_subject' => '[hébergement] Bande passante à :pct% (:user)',
+    'mail.bw_warn_body' => 'Le compte :user a utilisé :used Mo sur :limit Mo (:pct%) ce mois-ci.
+À 100 %, les sites sont suspendus automatiquement.
+',
+    'mail.bw_suspend_subject' => '[hébergement] Bande passante dépassée - sites suspendus (:user)',
+    'mail.bw_suspend_body' => 'Le compte :user a utilisé :used Mo sur :limit Mo ce mois-ci.
+Tous les sites répondent 503 jusqu\'à la baisse (nouveau mois ou forfait supérieur).
+',
+    'mail.wd_down_subject' => '[cwhpanel] EN PANNE : :label (:host)',
+    'mail.wd_recover_subject' => '[cwhpanel] RÉTABLI : :label (:host)',
+    'mail.wd_failing' => 'En échec',
+    'mail.wd_recovered' => 'Rétabli',
+    'mail.wd_host' => 'Hôte :',
+    'mail.wd_time' => 'Heure :',
+    'mail.wd_detail' => 'Détail :',
+    'mail.wd_restart_note' => 'Le watchdog a tenté un redémarrage automatique. Voir Admin -> Surveillance -> Watchdog.',
+    'mail.vuln_subject' => '[CWHPanel] :cve et :count constat(s) critique(s)/élevé(s) ouvert(s)',
+    'mail.vuln_intro' => 'La surveillance des vulnérabilités a trouvé de nouveaux problèmes critiques/élevés :',
+    'mail.vuln_review' => 'Vérifier :',
     'ui.A PHP module install is already pending for this site.' => 'Une installation de module PHP est déjà en attente pour ce site.',
     'ui.A display name is required (max 191 characters).' => 'Un nom affiché est requis (191 caractères max).',
     'ui.A mailbox with that address already exists.' => 'Une boîte avec cette adresse existe déjà.',
