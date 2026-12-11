@@ -174,7 +174,7 @@ $agentError = $agentError ?? null;
       <?= csrf_field() ?>
       <button type="submit" class="btn btn-sm"><?= e(t('adm.check_for_updates')) ?></button>
     </form>
-    <form method="post" action="<?= e(url('admin/server/updates/apply')) ?>" class="inline-form" style="margin-top:8px" data-confirm="<?= e(t('adm.install_confirm', ['scope' => $mode === 'all' ? t('adm.install_all') : t('adm.install_security')])) ?>">
+    <form method="post" action="<?= e(url('admin/server/updates/apply')) ?>" class="inline-form" style="margin-top:8px" data-confirm="<?= e(t('adm.install_now_confirm', ['scope' => $mode === 'all' ? t('adm.install_all') : t('adm.install_security')])) ?>">
       <?= csrf_field() ?>
       <label for="apply-mode" style="margin-right:8px;font-weight:600"><?= e(t('adm.install_now')) ?></label>
       <select name="mode" id="apply-mode">
