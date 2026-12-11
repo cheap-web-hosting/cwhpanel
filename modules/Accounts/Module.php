@@ -67,6 +67,7 @@ class Module extends \App\Foundation\Module\Module
             $router->post('/accounts/{id}/backup-encryption', 'Modules\Accounts\Controllers\AccountController@backupEncryptionToggle')->withMiddleware('stepup');
             $router->post('/accounts/{id}/reprovision', 'Modules\Accounts\Controllers\AccountController@reprovision')->withMiddleware('stepup');
             $router->post('/accounts/{id}/toggle-nginx-worker', 'Modules\Accounts\Controllers\AccountController@toggleNginxWorker')->withMiddleware('stepup');
+            $router->post('/accounts/{id}/web-engine', 'Modules\Accounts\Controllers\AccountController@webEngine')->withMiddleware('stepup');
             $router->post('/accounts/{id}/ssh/keys', 'Modules\Accounts\Controllers\AccountController@sshAddKey')->withMiddleware('stepup');
             $router->post('/accounts/{id}/ssh/keys/{index}/delete', 'Modules\Accounts\Controllers\AccountController@sshRemoveKey')->withMiddleware('stepup');
             $router->post('/accounts/{id}/ssh/shell', 'Modules\Accounts\Controllers\AccountController@sshShell')->withMiddleware('stepup');
@@ -99,6 +100,7 @@ class Module extends \App\Foundation\Module\Module
             \Modules\Accounts\Migrations\AddNginxWorkerToggle::class,
             \Modules\Accounts\Migrations\AddBackupEncryptionToAccounts::class,
             \Modules\Accounts\Migrations\AddIpv6ToAccounts::class,
+            \Modules\Accounts\Migrations\AddWebBackend::class,
         ];
     }
 }

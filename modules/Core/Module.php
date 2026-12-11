@@ -121,6 +121,7 @@ class Module extends \App\Foundation\Module\Module
             $router->get('/server/php-config/{version}', 'Modules\Core\Controllers\ServerController@phpConfig');
             $router->get('/server/services', 'Modules\Core\Controllers\ServerController@services');
             $router->get('/server/nginx', 'Modules\Core\Controllers\ServerController@nginx');
+            $router->get('/server/webserver', 'Modules\Core\Controllers\ServerController@webserver');
             $router->get('/server/hostname', 'Modules\Core\Controllers\ServerController@hostname');
             $router->get('/server/updates', 'Modules\Core\Controllers\ServerController@updates');
             $router->get('/server/ssh', 'Modules\Core\Controllers\ServerController@ssh');
@@ -136,6 +137,7 @@ class Module extends \App\Foundation\Module\Module
             $router->post('/server/php-config/{version}/functions', 'Modules\Core\Controllers\ServerController@phpConfigFunctionsSave')->withMiddleware('stepup');
             $router->post('/server/services/control', 'Modules\Core\Controllers\ServerController@controlService')->withMiddleware('stepup');
             $router->post('/server/nginx/action', 'Modules\Core\Controllers\ServerController@nginxAction')->withMiddleware('stepup');
+            $router->post('/server/webserver', 'Modules\Core\Controllers\ServerController@webserverSave')->withMiddleware('stepup');
             $router->post('/server/hostname/change', 'Modules\Core\Controllers\ServerController@hostnameChange')->withMiddleware('stepup');
             $router->post('/server/hostname/reprovision', 'Modules\Core\Controllers\ServerController@hostnameReprovision')->withMiddleware('stepup');
             $router->post('/server/updates/mode', 'Modules\Core\Controllers\ServerController@updateMode')->withMiddleware('stepup');
@@ -184,6 +186,7 @@ class Module extends \App\Foundation\Module\Module
                         ['id' => 'php', 'label' => 'PHP Versions', 'url' => '/admin/server/php-versions', 'order' => 5],
                         ['id' => 'services', 'label' => 'Services', 'url' => '/admin/server/services', 'order' => 8],
                         ['id' => 'nginx', 'label' => 'Nginx', 'url' => '/admin/server/nginx', 'order' => 9],
+                        ['id' => 'webserver', 'label' => 'Web Server', 'url' => '/admin/server/webserver', 'order' => 9],
                         ['id' => 'updates', 'label' => 'Updates', 'url' => '/admin/server/updates', 'order' => 11],
                         ['id' => 'ssh', 'label' => 'SSH', 'url' => '/admin/server/ssh', 'order' => 12],
                         ['id' => 'system', 'label' => 'System Information', 'url' => '/admin/server/system', 'order' => 10],

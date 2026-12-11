@@ -675,3 +675,6 @@ allow cwhpanel_agent_t unconfined_t:system { start status };
 # (it falls back to /proc) and only produce audit noise. Access stays DENIED.
 dontaudit cwhpanel_agent_t init_t:process getattr;
 dontaudit cwhpanel_agent_t self:netlink_tcpdiag_socket create;
+
+allow cwhpanel_agent_t httpd_modules_t:dir { open read getattr search };
+allow cwhpanel_agent_t httpd_modules_t:file { open read getattr map execute };

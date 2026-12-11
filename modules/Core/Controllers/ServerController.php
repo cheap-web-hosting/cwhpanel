@@ -134,6 +134,63 @@ class ServerController
         return new Response((string) $content);
     }
 
+    public function webserver(): Response
+    {
+        $svc = app(\Modules\Core\Services\WebServerService::class);
+        $default = $svc->defaultEngine();
+        $accounts = app('db')->select(
+            "SELECT * FROM `accounts` WHERE `status` = 'active' ORDER BY `username`"
+        );
+        $rows = [];
+        foreach ($accounts as $account) {
+            $rows[] = [
+                'account' => $account,
+                'engine' => $svc->effectiveEngine($account),
+                'override' => (string) ($account['web_engine'] ?? ''),
+                'status' => $svc->status($account),
+            ];
+        }
+        $htaccess = true;
+        try {
+            $value = app('db')->scalar("SELECT `value` FROM `settings` WHERE `key` = 'webserver.apache_htaccess'");
+            $htaccess = $value === null ? true : (bool) (int) $value;
+        } catch (\Throwable $e) {
+        }
+
+        $content = view('admin/server/webserver', [
+            'title' => t('adm.title_webserver'),
+            'engines' => $svc->engines(),
+            'default' => $default,
+            'rows' => $rows,
+            'htaccess' => $htaccess,
+        ], 'layouts/admin');
+
+        return new Response((string) $content);
+    }
+
+    public function webserverSave(Request $request): Response
+    {
+        $svc = app(\Modules\Core\Services\WebServerService::class);
+        try {
+            $engine = strtolower((string) $request->input('engine', 'nginx'));
+            $svc->setDefaultEngine($engine);
+            app('db')->statement(
+                "INSERT INTO `settings` (`key`, `value`, `updated_at`) VALUES ('webserver.apache_htaccess', ?, NOW())
+                 ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), `updated_at` = NOW()",
+                [(string) ((string) $request->input('apache_htaccess', '0') === '1' ? 1 : 0)]
+            );
+            $queued = (string) $request->input('migrate', '0') === '1'
+                ? $svc->queueDefaultMigration($engine)
+                : 0;
+            audit('webserver.default', 'server', null, ['engine' => $engine, 'queued' => $queued]);
+            app('session')->flash('success', 'Default web server saved.'
+                . ($queued > 0 ? ' Migration queued for ' . $queued . ' account(s).' : ''));
+        } catch (\Throwable $e) {
+            app('session')->flash('error', 'Could not save the web server: ' . $e->getMessage());
+        }
+        return Response::redirect('/admin/server/webserver');
+    }
+
     public function nginxAction(Request $request): Response
     {
         $action = (string) $request->input('action', '');

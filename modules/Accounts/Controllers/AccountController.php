@@ -252,6 +252,26 @@ class AccountController
         return Response::redirect('/admin/accounts/' . $id);
     }
 
+    public function webEngine(int $id, Request $request): Response
+    {
+        $account = $this->find($id);
+        if ($account === null) {
+            return Response::redirect('/admin/accounts');
+        }
+        $raw = strtolower(trim((string) $request->input('engine', '')));
+        $svc = app(\Modules\Core\Services\WebServerService::class);
+        $result = $svc->switchAccount($account, $raw === '' ? null : $raw, $raw !== '');
+        audit('account.web_engine', 'account', $id, [
+            'username' => $account['username'],
+            'engine' => $result['engine'] ?? $raw,
+            'status' => $result['status'],
+        ]);
+        $result['status'] === 'success'
+            ? app('session')->flash('success', (string) $result['output'])
+            : app('session')->flash('error', (string) $result['output']);
+        return Response::redirect('/admin/accounts/' . $id);
+    }
+
     public function sshAddKey(int $id, Request $request): Response
     {
         $account = $this->find($id);

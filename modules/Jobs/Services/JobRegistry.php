@@ -77,8 +77,23 @@ class JobRegistry
             'system.updates.apply' => self::systemUpdatesApply($payload),
             'system.hostname.change' => self::systemHostnameChange($payload),
             'nginx.reload.coalesced' => self::nginxReloadCoalesced($payload),
+            'web.engine.migrate' => self::webEngineMigrate($payload),
             default => throw new \RuntimeException("no handler for job type: {$type}"),
         };
+    }
+
+    private static function webEngineMigrate(array $payload): string
+    {
+        $account = app('db')->selectOne('SELECT * FROM `accounts` WHERE `id` = ?', [(int) ($payload['account_id'] ?? 0)]);
+        if ($account === null) {
+            throw new \RuntimeException('account not found for web.engine.migrate');
+        }
+        $result = app(\Modules\Core\Services\WebServerService::class)
+            ->switchAccount($account, (string) ($payload['engine'] ?? ''), false);
+        if (($result['status'] ?? '') !== 'success') {
+            throw new \RuntimeException((string) ($result['output'] ?? 'migration failed'));
+        }
+        return (string) $result['output'];
     }
 
     private static function appInstall(array $payload): string

@@ -134,6 +134,12 @@ final class Platform
         ];
     }
 
+    /** Apache module directory for this distro family. */
+    public static function apacheModulesDir(): string
+    {
+        return self::family() === 'debian' ? '/usr/lib/apache2/modules' : '/usr/lib64/httpd/modules';
+    }
+
     public static function phpCli(string $id): string
     {
         return $id === '84'

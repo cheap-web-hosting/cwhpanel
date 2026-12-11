@@ -138,6 +138,15 @@ class NginxIsolationService
      */
     public function pushVhost(array $account, string $domainName, string $nginx, bool $deferReload = false): void
     {
+        $engine = (new WebServerService())->effectiveEngine($account);
+        if ($engine !== 'nginx') {
+            $port = $this->portFor((int) $account['id']);
+            if ($port !== null) {
+                (new WebServerService())->syncBackend($account);
+                $this->rewriteVhosts($account, $port, $deferReload, false);
+                return;
+            }
+        }
         if ($this->isEnabled($account)) {
             $port = $this->portFor((int) $account['id']);
             if ($port !== null) {
@@ -260,10 +269,12 @@ class NginxIsolationService
      * 127.0.0.1:<port>) into the account conf.d, and generate the matching
      * front-door proxy server block so the shared nginx forwards to that port.
      */
-    public function rewriteVhosts(array $account, int $port, bool $deferReload = false): void
+    public function rewriteVhosts(array $account, int $port, bool $deferReload = false, bool $writeWorker = true): void
     {
         // Ensure the account nginx config tree (conf.d dir) exists before writing.
-        $this->write($account);
+        if ($writeWorker) {
+            $this->write($account);
+        }
 
         // Most-recently-touched row wins per label: duplicate website rows can
         // exist for one domain, but they share a single vhost file.
@@ -304,6 +315,7 @@ class NginxIsolationService
             }
             $written[$name] = true;
 
+            if ($writeWorker) {
             // Per-account vhost: same document root/fastcgi as the front-door
             // config, but bound to the dedicated loopback port and with the
             // ModSecurity/WAF directives stripped (WAF runs at the front-door,
@@ -344,6 +356,7 @@ class NginxIsolationService
                 'name' => $name,
                 'contents' => $perAccount,
             ]);
+            }
 
             // Front-door proxy: keep the shared nginx server block but forward to
             // the account port instead of serving PHP directly, carrying the WAF
@@ -670,7 +683,7 @@ class NginxIsolationService
             return null;
         }
         $out = [];
-        $v6 = app(\Modules\Network\Services\IpAllocatorService::class)->effectiveIpv6($account);
+        $v6 = trim((string) ($account['ipv6_address'] ?? ''));
         if ($v6 !== '' && filter_var($v6, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
             $out['v6'] = $v6;
         }

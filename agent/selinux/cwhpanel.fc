@@ -32,3 +32,4 @@
 # read-only for the agent). An exact path beats the BASE regex.
 /etc/cwhpanel/ssl/hostname/fullchain.pem   gen_context(system_u:object_r:cert_t,s0)
 /etc/cwhpanel/ssl/hostname/privkey.pem     gen_context(system_u:object_r:cert_t,s0)
+/home/[^/]+/web(/.*)?          gen_context(system_u:object_r:cwhpanel_account_t,s0)
