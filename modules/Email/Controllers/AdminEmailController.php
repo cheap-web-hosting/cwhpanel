@@ -23,12 +23,12 @@ class AdminEmailController {
     }
     public function index(): Response {
         $domains = app('db')->select('SELECT d.*, a.`username` FROM `mail_domains` d LEFT JOIN `accounts` a ON a.`id`=d.`account_id` ORDER BY d.`domain`');
-        $content = view('admin/email/index', ['title'=>'Mail Domains','domains'=>$domains], 'layouts/admin');
+        $content = view('admin/email/index', ['title'=>t('adm.title_mail_domains'),'domains'=>$domains], 'layouts/admin');
         return new Response((string) $content);
     }
     public function createDomain(): Response {
         $accounts = app('db')->select("SELECT * FROM `accounts` WHERE `status`=? ORDER BY `username`", ['active']);
-        $content = view('admin/email/domain-create', ['title'=>'Add Mail Domain','accounts'=>$accounts], 'layouts/admin');
+        $content = view('admin/email/domain-create', ['title'=>t('adm.title_add_mail_domain'),'accounts'=>$accounts], 'layouts/admin');
         return new Response((string) $content);
     }
     public function storeDomain(Request $request): Response {
@@ -45,7 +45,12 @@ class AdminEmailController {
         $domain = app('db')->selectOne("SELECT d.*, a.`username` FROM `mail_domains` d LEFT JOIN `accounts` a ON a.`id`=d.`account_id` WHERE d.`id`=?",[$id]);
         $mailboxes = app('db')->select("SELECT * FROM `mailboxes` WHERE `domain_id`=? ORDER BY `email`",[$id]);
         $forwarders = app('db')->select("SELECT * FROM `forwarders` WHERE `domain_id`=? ORDER BY `source`",[$id]);
-        $content = view('admin/email/show', ['title'=>'Mail Domain: '.$domain['domain'],'domain'=>$domain,'mailboxes'=>$mailboxes,'forwarders'=>$forwarders,'lists'=>app(MailingListService::class)->forDomain($id),'listMembers'=>self::listMembers($id),'quotaMax'=>\Modules\Email\Services\MailService::mailboxQuotaMax((int) ($domain['account_id'] ?? 0))], 'layouts/admin');
+        $spam = module_enabled('spamassassin') ? app(\Modules\SpamAssassin\Services\SpamService::class) : null;
+        foreach ($mailboxes as &$mb) {
+            $mb['spam'] = $spam !== null ? $spam->mailboxSettings((int) $mb['id']) : null;
+        }
+        unset($mb);
+        $content = view('admin/email/show', ['title'=>t('adm.title_mail_domain', ['domain'=>$domain['domain']]),'domain'=>$domain,'mailboxes'=>$mailboxes,'forwarders'=>$forwarders,'lists'=>app(MailingListService::class)->forDomain($id),'listMembers'=>self::listMembers($id),'quotaMax'=>\Modules\Email\Services\MailService::mailboxQuotaMax((int) ($domain['account_id'] ?? 0))], 'layouts/admin');
         return new Response((string) $content);
     }
     /** @return array<int,array> members keyed by list id */
@@ -230,7 +235,7 @@ class AdminEmailController {
         }
 
         $content = view('admin/email/queue', [
-            'title' => 'Mail Queue',
+            'title' => t('adm.title_mail_queue'),
             'messages' => $messages,
             'raw' => $raw,
             'error' => $error,
@@ -266,7 +271,7 @@ class AdminEmailController {
         if ($mb === null) return Response::redirect('/admin/email');
         $state = app(\Modules\Email\Services\SieveService::class)->forMailbox($mid);
         $content = view('admin/email/filters-mailbox', [
-            'title' => 'Filters & Autoresponder: ' . $mb['email'],
+            'title' => t('email.title_filters', ['email' => $mb['email']]),
             'mailbox' => $mb,
             'auto' => $state['auto'],
             'filters' => $state['filters'],

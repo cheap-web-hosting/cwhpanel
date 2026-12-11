@@ -39,7 +39,7 @@ class AdminSslController
         );
 
         $content = view('admin/ssl/index', [
-            'title' => 'SSL Certificates',
+            'title' => t('ssl.title_index'),
             'certs' => $certs,
             'search' => $search,
         ], 'layouts/admin');
@@ -53,7 +53,7 @@ class AdminSslController
         $domains = app('db')->select('SELECT * FROM `domains` WHERE `status` = ? ORDER BY `name`', ['active']);
 
         $content = view('admin/ssl/form', [
-            'title' => 'Issue Certificate',
+            'title' => t('adm.issue_certificate'),
             'accounts' => $accounts,
             'domains' => $domains,
         ], 'layouts/admin');
@@ -142,7 +142,7 @@ class AdminSslController
         }
 
         $content = view('admin/ssl/show', [
-            'title' => 'Certificate: ' . ($cert['domain_name'] ?? ''),
+            'title' => t('ssl.title_show', ['domain' => $cert['domain_name'] ?? '']),
             'cert' => $cert,
         ], 'layouts/admin');
 

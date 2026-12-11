@@ -14,12 +14,12 @@ class AdminCronController {
             try { app(CronService::class)->refreshFromState($accountId); } catch (\Throwable $e) { app('logger')->warning('Admin cron refresh failed for account ' . $accountId . ': ' . $e->getMessage()); }
         }
         $jobs = app('db')->select('SELECT c.*, a.`username` FROM `cron_jobs` c LEFT JOIN `accounts` a ON a.`id`=c.`account_id` ORDER BY c.`id` DESC');
-        $content = view('admin/cron/index', ['title'=>'Cron Jobs','jobs'=>$jobs], 'layouts/admin');
+        $content = view('admin/cron/index', ['title'=>t('cron.title_index'),'jobs'=>$jobs], 'layouts/admin');
         return new Response((string)$content);
     }
     public function create(): Response {
         $accounts = app('db')->select("SELECT * FROM `accounts` WHERE `status`=? ORDER BY `username`", ['active']);
-        $content = view('admin/cron/form', ['title'=>'Add Cron Job','accounts'=>$accounts,'old'=>[]], 'layouts/admin');
+        $content = view('admin/cron/form', ['title'=>t('cron.title_add'),'accounts'=>$accounts,'old'=>[]], 'layouts/admin');
         return new Response((string)$content);
     }
     public function store(Request $request): Response {

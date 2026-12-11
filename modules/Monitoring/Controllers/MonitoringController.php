@@ -25,7 +25,7 @@ class MonitoringController {
         } catch (\Throwable $e) {
             app('logger')->warning('Admin traffic rollup degraded: ' . $e->getMessage());
         }
-        $content = view('admin/monitoring/index', ['title'=>'Resource Usage','system'=>$system,'accounts'=>$accounts,'traffic'=>$traffic], 'layouts/admin');
+        $content = view('admin/monitoring/index', ['title'=>t('adm.title_resource_usage'),'system'=>$system,'accounts'=>$accounts,'traffic'=>$traffic], 'layouts/admin');
         return new Response((string)$content);
     }
 
@@ -48,7 +48,7 @@ class MonitoringController {
         }
         $usage = $svc->accountUsage();
         $content = view('admin/monitoring/network', [
-            'title' => 'Network & Bandwidth',
+            'title' => t('adm.title_network_bw'),
             'interfaces' => $interfaces,
             'rates' => $rates['rates'] ?? [],
             'hostRxTotal' => $rates['total_rx_bytes'] ?? 0,

@@ -12,7 +12,7 @@ class AdminBackupController {
         foreach ($backups as &$b) { $b['artifacts'] = $svc->artifacts($b); }
         unset($b);
         $content = view('admin/backups/index', [
-            'title' => 'Backups',
+            'title' => t('backup.title_index'),
             'backups' => $backups,
             'plan' => $svc->plan(),
             'planComponents' => BackupService::COMPONENTS,
@@ -62,7 +62,7 @@ class AdminBackupController {
     }
     public function create(): Response {
         $accounts = app('db')->select("SELECT * FROM `accounts` WHERE `status`=? ORDER BY `username`", ['active']);
-        $content = view('admin/backups/form', ['title'=>'Create Backup','accounts'=>$accounts], 'layouts/admin');
+        $content = view('admin/backups/form', ['title'=>t('backup.title_create'),'accounts'=>$accounts], 'layouts/admin');
         return new Response((string)$content);
     }
     public function store(Request $request): Response {

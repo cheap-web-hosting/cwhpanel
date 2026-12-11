@@ -9,12 +9,12 @@ use Modules\Ftp\Services\FtpService;
 class AdminFtpController {
     public function index(): Response {
         $accounts = app('db')->select('SELECT f.*, a.`username` AS account_username FROM `ftp_accounts` f LEFT JOIN `accounts` a ON a.`id`=f.`account_id` ORDER BY f.`username`');
-        $content = view('admin/ftp/index', ['title'=>'FTP Accounts','accounts'=>$accounts], 'layouts/admin');
+        $content = view('admin/ftp/index', ['title'=>t('ftp.title_index'),'accounts'=>$accounts], 'layouts/admin');
         return new Response((string)$content);
     }
     public function create(): Response {
         $hostAccounts = app('db')->select("SELECT * FROM `accounts` WHERE `status`=? ORDER BY `username`", ['active']);
-        $content = view('admin/ftp/form', ['title'=>'Add FTP Account','hostAccounts'=>$hostAccounts,'old'=>[]], 'layouts/admin');
+        $content = view('admin/ftp/form', ['title'=>t('ftp.title_add'),'hostAccounts'=>$hostAccounts,'old'=>[]], 'layouts/admin');
         return new Response((string)$content);
     }
     public function store(Request $request): Response {
