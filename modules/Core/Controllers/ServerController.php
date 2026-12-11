@@ -238,7 +238,7 @@ class ServerController
         }
 
         $content = view('admin/server/updates', [
-            'title' => 'Updates',
+            'title' => t('adm.title_updates'),
             'mode' => $mode,
             'status' => $status,
             'rootForward' => $rootForward,
