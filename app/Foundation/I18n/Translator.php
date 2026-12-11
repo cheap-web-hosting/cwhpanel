@@ -38,6 +38,12 @@ final class Translator
         return $value;
     }
 
+    /** @return array<string,string> Full catalogue for prefix lookups. */
+    public static function entries(?string $locale = null): array
+    {
+        return self::catalog($locale ?? Locale::current());
+    }
+
     /** @return array<string,string> */
     private static function catalog(string $locale): array
     {

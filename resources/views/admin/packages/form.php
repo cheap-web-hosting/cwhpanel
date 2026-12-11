@@ -59,12 +59,12 @@ $labels = [
 
     <div class="field">
       <label class="field-label" for="name"><?= e($labels['name']) ?> <span class="text-muted">*</span></label>
-      <input class="input" type="text" id="name" name="name" value="<?= e(pkgValue($package, $old, 'name')) ?>" required>
+      <input class="input" type="text" id="name" name="name" value="<?= e(pkgValue($package, $old, 'name', '')) ?>" required>
     </div>
 
     <div class="field">
       <label class="field-label" for="slug"><?= e($labels['slug']) ?> <span class="text-muted">*</span></label>
-      <input class="input" type="text" id="slug" name="slug" value="<?= e(pkgValue($package, $old, 'slug')) ?>" required pattern="[A-Za-z0-9_-]+">
+      <input class="input" type="text" id="slug" name="slug" value="<?= e(pkgValue($package, $old, 'slug', '')) ?>" required pattern="[A-Za-z0-9_-]+">
       <p class="field-help"><?= e(t('pkg.slug_hint')) ?></p>
     </div>
 

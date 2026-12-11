@@ -250,8 +250,32 @@ if (!function_exists('tx')) {
      */
     function tx(string $text): string
     {
-        $translated = t('ui.' . $text);
-        return $translated === 'ui.' . $text ? $text : $translated;
+        $key = 'ui.' . $text;
+        $translated = t($key);
+        if ($translated !== $key) {
+            return $translated;
+        }
+        // Dynamic flashes concatenate a translated prefix with runtime data
+        // (an address, a count, a key). Translate the longest catalogue
+        // prefix that ends on a boundary and keep the remainder verbatim.
+        $best = '';
+        $bestValue = null;
+        foreach (\App\Foundation\I18n\Translator::entries() as $candidate => $value) {
+            if (!str_starts_with($candidate, 'ui.')) {
+                continue;
+            }
+            $source = substr($candidate, 3);
+            if ($source === '' || !str_starts_with($text, $source) || strlen($source) <= strlen($best)) {
+                continue;
+            }
+            $next = $text[strlen($source)] ?? '';
+            if ($next !== '' && !preg_match('/[\s:.,;!?\-]/', $next)) {
+                continue;
+            }
+            $best = $source;
+            $bestValue = $value;
+        }
+        return $bestValue === null ? $text : $bestValue . substr($text, strlen($best));
     }
 }
 
