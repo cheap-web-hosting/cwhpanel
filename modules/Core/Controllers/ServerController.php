@@ -31,7 +31,7 @@ class ServerController
     public function system(): Response
     {
         $content = view('admin/server/system', [
-            'title' => 'System Information',
+            'title' => t('adm.title_system'),
             'system' => $this->systemInfo->snapshot(),
         ], 'layouts/admin');
 
@@ -51,7 +51,7 @@ class ServerController
             $usage = [];
         }
         $content = view('admin/server/php-versions', [
-            'title' => 'PHP Versions',
+            'title' => t('adm.title_php_versions'),
             'installed' => $installed,
             'available' => \Modules\Core\Services\PhpVersionsService::AVAILABLE,
             'usage' => $usage,
@@ -567,7 +567,7 @@ class ServerController
         }
 
         $content = view('admin/server/php-config', [
-            'title' => 'PHP ' . \Modules\Core\Services\PhpVersionsService::label($id) . ' config',
+            'title' => t('adm.title_php_config', ['version' => \Modules\Core\Services\PhpVersionsService::label($id)]),
             'version' => $id,
             'label' => \Modules\Core\Services\PhpVersionsService::label($id),
             'iniPath' => \Modules\Core\Services\PhpVersionsService::iniPath($id),
