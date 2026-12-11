@@ -33,7 +33,7 @@ class AdminWebsiteController
         );
 
         $content = view('admin/websites/index', [
-            'title' => 'Websites',
+            'title' => t('adm.title_websites'),
             'websites' => $websites,
             'search' => $search,
         ], 'layouts/admin');
@@ -46,7 +46,7 @@ class AdminWebsiteController
         [$accounts, $domains] = $this->formData();
 
         $content = view('admin/websites/form', [
-            'title' => 'Add Website',
+            'title' => t('adm.title_add_website'),
             'website' => null,
             'old' => app('session')->get('_old', []),
             'accounts' => $accounts,
@@ -168,7 +168,7 @@ class AdminWebsiteController
         }
 
         $content = view('admin/websites/show', [
-            'title' => 'Website: ' . $website['label'],
+            'title' => t('website.title_show', ['label' => $website['label']]),
             'website' => $website,
             'has_cert' => $this->siteHasCert($website),
             'phpDirs' => $this->phpDirsFor($id),
@@ -183,7 +183,7 @@ class AdminWebsiteController
             'ipEnabled' => $this->ipEnabled(),
             'ipPool' => $this->ipPoolForForm(),
             'sharedIp' => (string) env('PANEL_PUBLIC_IP', ''),
-            'accountIpv6' => (string) (app(\Modules\Network\Services\IpAllocatorService::class)->effectiveIpv6($account) ?? ''),
+            'accountIpv6' => (string) ($account['ipv6_address'] ?? ''),
         ], 'layouts/admin');
 
         return new Response((string)$content);
@@ -624,7 +624,7 @@ class AdminWebsiteController
         [$accounts, $domains] = $this->formData();
 
         $content = view('admin/websites/form', [
-            'title' => 'Edit Website',
+            'title' => t('adm.title_edit_website'),
             'website' => $website,
             'old' => app('session')->get('_old', []),
             'accounts' => $accounts,
@@ -741,7 +741,7 @@ class AdminWebsiteController
         }
 
         $content = view('admin/websites/nginx', [
-            'title' => 'Nginx Config: ' . $website['label'],
+            'title' => t('website.title_nginx', ['label' => $website['label']]),
             'website' => $website,
         ], 'layouts/admin');
 
@@ -770,7 +770,8 @@ class AdminWebsiteController
     private function ensurePhpPool(array $account, string $version, ?array $settings = null): void
     {
         $svc = app(\Modules\Core\Services\PhpVersionsService::class);
-        $svc->ensurePool($account, $version, $settings);
+        $enabled = $svc->enabledModules((string) $account['username'], $version);
+        $svc->ensureMaster($account, $version, $settings, $enabled);
     }
 
     /**
