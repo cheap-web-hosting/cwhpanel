@@ -73,7 +73,7 @@ allow httpd_t cwhpanel_account_t:dir {
     search read write create rmdir rename add_name remove_name getattr setattr lock ioctl open
 };
 allow httpd_t cwhpanel_account_t:file {
-    read write create rename getattr setattr lock unlink append ioctl open
+    read write create rename getattr setattr lock unlink append ioctl open map execute
 };
 allow httpd_t cwhpanel_account_t:lnk_file { read getattr };
 
