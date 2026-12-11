@@ -115,7 +115,7 @@ dnf config-manager --set-enabled crb remi-safe >/dev/null 2>&1 || true
 dnf module reset php -y >/dev/null 2>&1 || true
 dnf module enable php:remi-8.4 -y >/dev/null 2>&1 || true
 dnf -y --nobest install \
-    nginx \
+    nginx httpd \
     php php-fpm php-cli php-mysqlnd php-gd php-intl php-mbstring \
     php-xml php-pecl-zip php-process php-opcache php-imap \
     php-bcmath php-enchant php-gmp php-ldap php-pgsql php-snmp php-soap \

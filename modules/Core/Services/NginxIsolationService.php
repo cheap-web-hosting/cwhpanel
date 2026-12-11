@@ -47,6 +47,9 @@ class NginxIsolationService
      */
     public function enable(array $account): array
     {
+        if ((new WebServerService())->effectiveEngine($account) !== 'nginx') {
+            return ['status' => 'error', 'output' => 'Switch the account back to Nginx before enabling its worker.'];
+        }
         $port = $this->portFor((int) $account['id']);
 
         if ($port === null) {

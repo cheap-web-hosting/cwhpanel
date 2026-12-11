@@ -27,6 +27,19 @@ $app->bootstrap();
 
 $db = app('db');
 
+// Reboot-log confirmation: this service only runs once per boot, so any
+// pending restart request that was recorded before the machine went down is
+// now proven to have happened (boot observed). Best-effort — never fatal to
+// the rest of the restore work.
+try {
+    $confirmed = app(\Modules\Vulnerabilities\Services\RebootService::class)->confirmPending();
+    if ($confirmed > 0) {
+        echo "reboot log: confirmed {$confirmed} pending restart(s)\n";
+    }
+} catch (\Throwable $e) {
+    echo "reboot log skipped: " . substr($e->getMessage(), 0, 150) . "\n";
+}
+
 // Dedicated IPs first (nginx binds them; workers/vhosts reference them).
 $ips = 0;
 $ipsFail = 0;
@@ -95,9 +108,16 @@ try {
 }
 $workers = 0;
 $workerFail = 0;
-foreach ($db->select('SELECT `username`, `mcs_category` FROM `accounts` WHERE `nginx_worker_enabled` = 1 AND `status` = ?', ['active']) as $a) {
+foreach ($db->select('SELECT `username`, `mcs_category`, `web_engine` FROM `accounts` WHERE `nginx_worker_enabled` = 1 AND `status` = ?', ['active']) as $a) {
     $u = (string) ($a['username'] ?? '');
     if ($u === '') {
+        continue;
+    }
+    // Engine-aware: an account migrated to Apache/OLS keeps the enabled flag
+    // so switching back restores its worker, but it must NOT start at boot —
+    // it would race the site backend for the same loopback port.
+    $engine = strtolower((string) ($a['web_engine'] ?? '')) ?: app(\Modules\Core\Services\WebServerService::class)->defaultEngine();
+    if ($engine !== 'nginx') {
         continue;
     }
     $cat = (int) ($a['mcs_category'] ?? 0);
@@ -115,6 +135,30 @@ foreach ($db->select('SELECT `username`, `mcs_category` FROM `accounts` WHERE `n
         echo "worker FAILED: {$u}: " . substr($e->getMessage(), 0, 150) . "\n";
         $workerFail++;
     }
+}
+
+// Apache site-engine backends (Mode A) are transient units too: regenerate
+// the config from DB and start each account backend before sites are served.
+$backends = 0;
+$backendFail = 0;
+try {
+    $engineDefault = app(\Modules\Core\Services\WebServerService::class)->defaultEngine();
+    foreach ($db->select("SELECT * FROM `accounts` WHERE `status` = 'active'") as $row) {
+        $engine = strtolower((string) ($row['web_engine'] ?? '')) ?: $engineDefault;
+        if ($engine !== 'apache') {
+            continue;
+        }
+        $r = app(\Modules\Core\Services\WebServerService::class)->syncBackend($row);
+        if (($r['status'] ?? '') === 'success') {
+            echo "backend started: {$row['username']} ({$engine})\n";
+            $backends++;
+        } else {
+            echo "backend FAILED: {$row['username']}: " . substr((string) ($r['output'] ?? ''), 0, 150) . "\n";
+            $backendFail++;
+        }
+    }
+} catch (\Throwable $e) {
+    echo "backend restore skipped: " . substr($e->getMessage(), 0, 150) . "\n";
 }
 
 $apps = 0;
