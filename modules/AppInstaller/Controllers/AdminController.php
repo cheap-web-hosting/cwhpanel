@@ -16,7 +16,7 @@ class AdminController
         $active = (int) app('db')->scalar("SELECT COUNT(*) FROM `ai_installations` WHERE `status` = 'completed'");
         $failed = (int) app('db')->scalar("SELECT COUNT(*) FROM `ai_installations` WHERE `status` = 'failed'");
         $content = view('admin/appinstaller/dashboard', [
-            'title' => 'Application Installer',
+            'title' => t('adm.title_appinstaller'),
             'apps' => $apps, 'enabled' => $enabled, 'installs' => $installs, 'active' => $active, 'failed' => $failed,
         ], 'layouts/admin');
         return new Response((string) $content);
@@ -30,7 +30,7 @@ class AdminController
             $a['display_version'] = app(\Modules\AppInstaller\Services\CatalogService::class)->displayVersion($a);
         }
         unset($a);
-        $content = view('admin/appinstaller/applications', ['title'=>'Applications', 'apps'=>$apps], 'layouts/admin');
+        $content = view('admin/appinstaller/applications', ['title'=>t('adm.title_apps'), 'apps'=>$apps], 'layouts/admin');
         return new Response((string)$content);
     }
 
@@ -64,7 +64,7 @@ class AdminController
     public function create(): Response
     {
         $categories = app('db')->select('SELECT * FROM `ai_categories` ORDER BY `name`');
-        $content = view('admin/appinstaller/form', ['title'=>'Add Application', 'app'=>null, 'old'=>[], 'categories'=>$categories], 'layouts/admin');
+        $content = view('admin/appinstaller/form', ['title'=>t('adm.title_add_app'), 'app'=>null, 'old'=>[], 'categories'=>$categories], 'layouts/admin');
         return new Response((string) $content);
     }
 
@@ -84,7 +84,7 @@ class AdminController
         if (!$app) return Response::redirect('/admin/appinstaller/applications');
         $categories = app('db')->select('SELECT * FROM `ai_categories` ORDER BY `name`');
         $old = json_decode((string)$app['manifest'], true) ?: [];
-        $content = view('admin/appinstaller/form', ['title'=>'Edit Application', 'app'=>$app, 'old'=>$old, 'categories'=>$categories], 'layouts/admin');
+        $content = view('admin/appinstaller/form', ['title'=>t('adm.title_edit_app'), 'app'=>$app, 'old'=>$old, 'categories'=>$categories], 'layouts/admin');
         return new Response((string) $content);
     }
 
@@ -115,7 +115,7 @@ class AdminController
     public function categories(): Response
     {
         $categories = app('db')->select('SELECT * FROM `ai_categories` ORDER BY `sort_order`, `name`');
-        $content = view('admin/appinstaller/categories', ['title'=>'Categories', 'categories'=>$categories], 'layouts/admin');
+        $content = view('admin/appinstaller/categories', ['title'=>t('adm.title_categories'), 'categories'=>$categories], 'layouts/admin');
         return new Response((string) $content);
     }
 
@@ -144,7 +144,7 @@ class AdminController
     public function installations(): Response
     {
         $rows = app('db')->select('SELECT i.*, a.`username` FROM `ai_installations` i LEFT JOIN `accounts` a ON a.`id`=i.`account_id` ORDER BY i.`id` DESC LIMIT 200');
-        $content = view('admin/appinstaller/installations', ['title'=>'Installations', 'rows'=>$rows], 'layouts/admin');
+        $content = view('admin/appinstaller/installations', ['title'=>t('adm.title_installations'), 'rows'=>$rows], 'layouts/admin');
         return new Response((string) $content);
     }
 
@@ -153,7 +153,7 @@ class AdminController
         $inst = app('db')->selectOne('SELECT i.*, a.`username` FROM `ai_installations` i LEFT JOIN `accounts` a ON a.`id`=i.`account_id` WHERE i.`id`=?', [$id]);
         if (!$inst) return Response::redirect('/admin/appinstaller/installations');
         $logs = app('db')->select('SELECT * FROM `ai_install_logs` WHERE `installation_id`=? ORDER BY `id`', [$id]);
-        $content = view('admin/appinstaller/installation', ['title'=>'Installation', 'inst'=>$inst, 'logs'=>$logs], 'layouts/admin');
+        $content = view('admin/appinstaller/installation', ['title'=>t('adm.title_installation'), 'inst'=>$inst, 'logs'=>$logs], 'layouts/admin');
         return new Response((string) $content);
     }
 

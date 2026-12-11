@@ -9,7 +9,7 @@ $assignedIds = $assignedIds ?? [];
     <h2 class="panel-title">Role: <?= e($role['name']) ?></h2>
     <span class="badge"><?= e($role['slug']) ?></span>
     <?php if ($role['is_system']): ?>
-      <span class="badge badge-warning">System role — permissions are managed automatically</span>
+      <span class="badge badge-warning"><?= e(tx('System role — permissions are managed automatically')) ?></span>
     <?php endif; ?>
   </div>
 
@@ -34,7 +34,7 @@ $assignedIds = $assignedIds ?? [];
 
     <?php if (!$role['is_system']): ?>
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Save permissions</button>
+        <button type="submit" class="btn btn-primary"><?= e(tx('Save permissions')) ?></button>
       </div>
     <?php endif; ?>
   </form>
@@ -42,10 +42,10 @@ $assignedIds = $assignedIds ?? [];
 
 <?php if (!$role['is_system']): ?>
 <div class="panel" style="margin-top:16px">
-  <div class="panel-header"><h2 class="panel-title">Delete role</h2></div>
+  <div class="panel-header"><h2 class="panel-title"><?= e(tx('Delete role')) ?></h2></div>
   <form method="post" action="<?= e(url('admin/access/roles/' . $role['id'] . '/delete')) ?>" style="padding:16px" data-confirm="Delete the <?= e($role['name']) ?> role? Users must be reassigned first."><?= csrf_field() ?>
-    <p class="text-muted">Refused while any user holds this role (reassign them first), and you cannot delete your own role.</p>
-    <div class="form-actions"><button type="submit" class="btn btn-danger">Delete role</button></div>
+    <p class="text-muted"><?= e(tx('Refused while any user holds this role (reassign them first), and you cannot delete your own role.')) ?></p>
+    <div class="form-actions"><button type="submit" class="btn btn-danger"><?= e(tx('Delete role')) ?></button></div>
   </form>
 </div>
 <?php endif; ?>

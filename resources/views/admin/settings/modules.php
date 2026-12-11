@@ -4,11 +4,11 @@
   <table class="table">
     <thead>
       <tr>
-        <th>Module</th>
-        <th>Version</th>
-        <th>Scope</th>
-        <th>Dependencies</th>
-        <th>Status</th>
+        <th><?= e(tx('Module')) ?></th>
+        <th><?= e(tx('Version')) ?></th>
+        <th><?= e(tx('Scope')) ?></th>
+        <th><?= e(tx('Dependencies')) ?></th>
+        <th><?= e(tx('Status')) ?></th>
         <th></th>
       </tr>
     </thead>
@@ -17,7 +17,7 @@
         <tr>
           <td>
             <strong><?= e($m['name']) ?></strong>
-            <?php if ($m['system']): ?><span class="badge">System</span><?php endif; ?>
+            <?php if ($m['system']): ?><span class="badge"><?= e(tx('System')) ?></span><?php endif; ?>
             <div><small class="text-muted"><?= e($m['id']) ?></small></div>
           </td>
           <td><?= e($m['version']) ?></td>
@@ -29,11 +29,11 @@
           <td><?= e(implode(', ', $m['requires']) ?: '—') ?></td>
           <td>
             <?php if ($m['enabled']): ?>
-              <span class="status status-active">Enabled</span>
+              <span class="status status-active"><?= e(tx('Enabled')) ?></span>
             <?php elseif (!empty($m['reason']) && str_starts_with((string) $m['reason'], 'disabled by configuration')): ?>
-              <span class="status status-disabled">Disabled</span>
+              <span class="status status-disabled"><?= e(tx('Disabled')) ?></span>
             <?php else: ?>
-              <span class="status status-disabled">Not loaded</span>
+              <span class="status status-disabled"><?= e(tx('Not loaded')) ?></span>
             <?php endif; ?>
             <?php if (!empty($m['reason']) && !str_starts_with((string) $m['reason'], 'disabled by configuration')): ?>
               <div><small class="text-muted"><?= e($m['reason']) ?></small></div>
@@ -50,12 +50,12 @@
                 <?php if ($m['enabled'] && !empty($m['dependents'])): ?>
                   <button type="submit" name="cascade" value="1" class="btn btn-sm btn-danger"
                           data-confirm="<?= e('Disable ' . $m['name'] . ' AND ' . implode(', ', $m['dependents']) . '?') ?>">
-                    Disable + dependents
+                    <?= e(tx('Disable + dependents')) ?>
                   </button>
                 <?php endif; ?>
               </form>
             <?php else: ?>
-              <span class="text-muted">Required</span>
+              <span class="text-muted"><?= e(tx('Required')) ?></span>
             <?php endif; ?>
           </td>
         </tr>

@@ -9,7 +9,7 @@
     <input type="hidden" name="path" value="<?= e($path) ?>">
     <textarea class="input" name="content" rows="24" style="font-family:monospace"><?= e($content) ?></textarea>
     <div class="form-actions">
-      <button type="submit" class="btn btn-primary">Save</button>
+      <button type="submit" class="btn btn-primary"><?= e(tx('Save')) ?></button>
     </div>
   </form>
 </div>

@@ -8,7 +8,7 @@ use App\Foundation\ValidationException;
 class AdminApiController {
     public function index(): Response {
         $keys = app('db')->select('SELECT k.*, u.`email` FROM `api_keys` k LEFT JOIN `users` u ON u.`id`=k.`user_id` ORDER BY k.`id` DESC');
-        $content = view('admin/api/keys', ['title'=>'API Keys','keys'=>$keys,'enabled'=>self::keysEnabled()], 'layouts/admin');
+        $content = view('admin/api/keys', ['title'=>t('adm.title_api_keys'),'keys'=>$keys,'enabled'=>self::keysEnabled()], 'layouts/admin');
         return new Response((string)$content);
     }
 
@@ -23,7 +23,7 @@ class AdminApiController {
     }
     public function webhooks(): Response {
         $webhooks = app('db')->select('SELECT w.*, a.`username` FROM `webhooks` w LEFT JOIN `accounts` a ON a.`id`=w.`account_id` ORDER BY w.`id` DESC');
-        $content = view('admin/api/webhooks', ['title'=>'Webhooks','webhooks'=>$webhooks], 'layouts/admin');
+        $content = view('admin/api/webhooks', ['title'=>t('adm.title_webhooks'),'webhooks'=>$webhooks], 'layouts/admin');
         return new Response((string)$content);
     }
     public function storeKey(Request $request): Response {

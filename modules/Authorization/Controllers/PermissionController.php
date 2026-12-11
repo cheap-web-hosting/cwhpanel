@@ -18,7 +18,7 @@ class PermissionController
         }
 
         $content = view('admin/access/permissions', [
-            'title' => 'Permissions',
+            'title' => t('adm.title_permissions'),
             'groupedPermissions' => $grouped,
         ], 'layouts/admin');
 

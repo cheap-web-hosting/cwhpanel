@@ -9,7 +9,7 @@
     <div class="table-wrap">
       <table class="table">
         <thead>
-          <tr><th>Name</th><th>Module</th></tr>
+          <tr><th><?= e(tx('Name')) ?></th><th><?= e(tx('Module')) ?></th></tr>
         </thead>
         <tbody>
           <?php foreach ($permissions as $p): ?>

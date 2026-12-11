@@ -19,7 +19,7 @@ class RoleController
         );
 
         $content = view('admin/access/roles', [
-            'title' => 'Roles',
+            'title' => t('adm.title_roles'),
             'roles' => $roles,
         ], 'layouts/admin');
 
@@ -44,7 +44,7 @@ class RoleController
         }
 
         $content = view('admin/access/role-edit', [
-            'title' => 'Role: ' . $role['name'],
+            'title' => t('adm.title_role', ['name' => $role['name']]),
             'role' => $role,
             'groupedPermissions' => $grouped,
             'assignedIds' => $assignedIds,

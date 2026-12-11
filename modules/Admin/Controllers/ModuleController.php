@@ -42,7 +42,7 @@ class ModuleController
         usort($modules, fn ($a, $b) => strcmp($a['name'], $b['name']));
 
         $content = view('admin/settings/modules', [
-            'title' => 'Modules',
+            'title' => t('adm.title_modules'),
             'modules' => $modules,
         ], 'layouts/admin');
 

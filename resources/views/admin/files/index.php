@@ -12,5 +12,5 @@ echo $view->partial('partials/file-browser', [
     'editPrefix' => $prefix . '/edit?path=',
     'dlPrefix' => $prefix . '/download?path=',
     'extraQuery' => ['account' => $account],
-    'headerExtra' => '<a href="' . e(url('admin/files')) . '" class="btn btn-sm" style="margin-left:auto">Switch account</a>',
+    'headerExtra' => '<a href="' . e(url('admin/files')) . '" class="btn btn-sm" style="margin-left:auto">' . e(t('adm.switch_account')) . '</a>',
 ]);

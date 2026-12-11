@@ -22,7 +22,7 @@ class AdminFilesController
         if ($account === '') {
             $accounts = app('db')->select('SELECT `username` FROM `accounts` WHERE `status` = ? ORDER BY `username`', ['active']);
             $html = view('admin/files/accounts', [
-                'title' => 'File Manager',
+                'title' => t('file.title_manager'),
                 'accounts' => $accounts,
             ], 'layouts/admin');
             return new Response((string) $html);
@@ -47,7 +47,7 @@ class AdminFilesController
         }
 
         $html = view('admin/files/index', [
-            'title' => 'File Manager: ' . $account,
+            'title' => t('adm.title_file_manager_account', ['account' => $account]),
             'account' => $account,
             'path' => $data['path'],
             'entries' => $entries,
@@ -203,7 +203,7 @@ class AdminFilesController
             return Response::redirect('/admin/files?account=' . urlencode($account));
         }
         $html = view('admin/files/edit', [
-            'title' => 'Edit: ' . basename($path),
+            'title' => t('file.title_edit', ['name' => basename($path)]),
             'account' => $account,
             'path' => $path,
             'content' => $content,

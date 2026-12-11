@@ -50,28 +50,28 @@ if ($dlSource === '' && is_array($manifest['download']['codeberg'] ?? null)) {
     <?= csrf_field() ?>
 
     <div class="field">
-      <label class="field-label">Name <span class="text-muted">*</span></label>
+      <label class="field-label"><?= e(tx('Name')) ?> <span class="text-muted">*</span></label>
       <input class="input" type="text" name="name" value="<?= e(aiVal($app, $old, 'name')) ?>" required style="width:100%">
     </div>
     <div class="field">
-      <label class="field-label">Slug <span class="text-muted">*</span></label>
+      <label class="field-label"><?= e(tx('Slug')) ?> <span class="text-muted">*</span></label>
       <input class="input" type="text" name="slug" value="<?= e(aiVal($app, $old, 'slug')) ?>" required pattern="[a-z0-9-]+" style="width:100%">
     </div>
     <div class="field">
-      <label class="field-label">Category</label>
+      <label class="field-label"><?= e(tx('Category')) ?></label>
       <select class="input" name="category" style="width:100%">
         <?php foreach ($categories as $c): ?>
           <option value="<?= e($c['slug']) ?>" <?= aiVal($app, $old, 'category') === $c['slug'] ? 'selected' : '' ?>><?= e($c['name']) ?></option>
         <?php endforeach; ?>
-        <option value="CMS" <?= aiVal($app, $old, 'category') === 'CMS' ? 'selected' : '' ?>>CMS</option>
+        <option value="CMS" <?= aiVal($app, $old, 'category') === 'CMS' ? 'selected' : '' ?>><?= e(tx('CMS')) ?></option>
       </select>
     </div>
     <div class="field">
-      <label class="field-label">Version</label>
+      <label class="field-label"><?= e(tx('Version')) ?></label>
       <input class="input" type="text" name="version" value="<?= e(aiVal($app, $old, 'version', 'latest')) ?>" style="width:100%">
     </div>
     <div class="field">
-      <label class="field-label">Type</label>
+      <label class="field-label"><?= e(tx('Type')) ?></label>
       <select class="input" name="app_type" style="width:100%">
         <?php foreach (['php-mysql' => 'PHP + MySQL', 'php' => 'PHP (no database)', 'python-pip' => 'Python (pip package)', 'node-npm' => 'Node.js (npm package)', 'node-archive' => 'Node.js (archive)', 'binary' => 'Single binary (Go/Rust)'] as $tv => $tlabel): ?>
           <option value="<?= e($tv) ?>" <?= ($manifest['type'] ?? 'php-mysql') === $tv ? 'selected' : '' ?>><?= e($tlabel) ?></option>
@@ -80,31 +80,31 @@ if ($dlSource === '' && is_array($manifest['download']['codeberg'] ?? null)) {
       <p class="field-help">Python/Node.js/binary apps provision a supervised process + reverse-proxy mount; their extra manifest keys (pip/npm/app sections) go in Advanced JSON below. Download URLs may use {version}/{tag} placeholders resolved from the Version field.</p>
     </div>
     <div class="field">
-      <label class="field-label">Description</label>
+      <label class="field-label"><?= e(tx('Description')) ?></label>
       <textarea class="input" name="description" rows="3" style="width:100%"><?= e(aiVal($app, $old, 'description')) ?></textarea>
     </div>
     <div class="field">
-      <label class="field-label">Website</label>
+      <label class="field-label"><?= e(tx('Website')) ?></label>
       <input class="input" type="text" name="website" value="<?= e(aiVal($app, $old, 'website')) ?>" style="width:100%">
     </div>
 
-    <fieldset class="fieldset"><legend class="fieldset-legend">Download</legend>
+    <fieldset class="fieldset"><legend class="fieldset-legend"><?= e(tx('Download')) ?></legend>
       <?php if ($dlSource !== '' && mn($manifest, 'download.url', '') === ''): ?>
-        <p class="field-help">Version-templated source: <code><?= e($dlSource) ?></code> (managed via Advanced JSON below; entering a URL overrides it).</p>
+        <p class="field-help"><?= e(tx('Version-templated source:')) ?> <code><?= e($dlSource) ?></code> (managed via Advanced JSON below; entering a URL overrides it).</p>
       <?php endif; ?>
       <?php if (mn($manifest, 'file.name', '') !== ''): ?>
-        <p class="field-help">Single-file app, installed as <code><?= e(mn($manifest, 'file.name', '')) ?></code>.</p>
+        <p class="field-help"><?= e(tx('Single-file app, installed as')) ?> <code><?= e(mn($manifest, 'file.name', '')) ?></code>.</p>
       <?php endif; ?>
       <div class="field">
-        <label class="field-label">Download URL (HTTPS)</label>
+        <label class="field-label"><?= e(tx('Download URL (HTTPS)')) ?></label>
         <input class="input" type="text" name="download_url" value="<?= e(array_key_exists('download_url', $old) ? (string)$old['download_url'] : mn($manifest, 'download.url', '')) ?>" placeholder="https://…/app.tar.gz" style="width:100%">
       </div>
       <div class="field">
-        <label class="field-label">SHA-256 (optional)</label>
+        <label class="field-label"><?= e(tx('SHA-256 (optional)')) ?></label>
         <input class="input" type="text" name="sha256" value="<?= e(array_key_exists('sha256', $old) ? (string)$old['sha256'] : mn($manifest, 'download.sha256', '')) ?>" style="width:100%">
       </div>
       <div class="field">
-        <label class="field-label">Archive format</label>
+        <label class="field-label"><?= e(tx('Archive format')) ?></label>
         <select class="input" name="archive_format" style="width:100%">
           <option value="zip" <?= $dlFormat === 'zip' ? 'selected' : '' ?>>zip</option>
           <option value="tar" <?= $dlFormat === 'tar' ? 'selected' : '' ?>>tar.gz</option>
@@ -113,57 +113,57 @@ if ($dlSource === '' && is_array($manifest['download']['codeberg'] ?? null)) {
       </div>
     </fieldset>
 
-    <fieldset class="fieldset"><legend class="fieldset-legend">Installation</legend>
+    <fieldset class="fieldset"><legend class="fieldset-legend"><?= e(tx('Installation')) ?></legend>
       <div class="field">
-        <label class="field-label">PHP minimum</label>
+        <label class="field-label"><?= e(tx('PHP minimum')) ?></label>
         <input class="input" type="text" name="php_min" value="<?= e(array_key_exists('php_min', $old) ? (string)$old['php_min'] : mn($manifest, 'requirements.php_min', '7.4')) ?>" style="width:100%">
       </div>
       <div class="field">
-        <label class="field-label">Required PHP extensions (comma-separated)</label>
+        <label class="field-label"><?= e(tx('Required PHP extensions (comma-separated)')) ?></label>
         <input class="input" type="text" name="extensions" value="<?= e(array_key_exists('extensions', $old) ? (string)$old['extensions'] : mn($manifest, 'requirements.extensions', '')) ?>" placeholder="mysqli, curl, gd" style="width:100%">
       </div>
       <div class="field">
-        <label class="field-label">Config file</label>
+        <label class="field-label"><?= e(tx('Config file')) ?></label>
         <input class="input" type="text" name="config_file" value="<?= e(array_key_exists('config_file', $old) ? (string)$old['config_file'] : mn($manifest, 'config.file', 'wp-config.php')) ?>" style="width:100%">
       </div>
       <div class="field">
-        <label class="field-label">Config template</label>
+        <label class="field-label"><?= e(tx('Config template')) ?></label>
         <select class="input" name="config_template" style="width:100%">
-          <option value="wp" <?= $cfgTemplate === 'wp' ? 'selected' : '' ?>>WordPress (wp-config.php)</option>
+          <option value="wp" <?= $cfgTemplate === 'wp' ? 'selected' : '' ?>><?= e(tx('WordPress (wp-config.php)')) ?></option>
           <?php if ($cfgTemplate !== '' && $cfgTemplate !== 'wp'): ?>
             <option value="<?= e($cfgTemplate) ?>" selected><?= e($cfgTemplate) ?> (existing — keep to preserve)</option>
           <?php endif; ?>
         </select>
       </div>
       <div class="field">
-        <label class="field-label">DB table prefix</label>
+        <label class="field-label"><?= e(tx('DB table prefix')) ?></label>
         <input class="input" type="text" name="db_prefix" value="<?= e(array_key_exists('db_prefix', $old) ? (string)$old['db_prefix'] : mn($manifest, 'database.prefix', 'wp_')) ?>" style="width:100%">
       </div>
       <div class="field">
-        <label class="field-label">Admin path</label>
+        <label class="field-label"><?= e(tx('Admin path')) ?></label>
         <input class="input" type="text" name="admin_path" value="<?= e(array_key_exists('admin_path', $old) ? (string)$old['admin_path'] : mn($manifest, 'admin.path', 'wp-admin/')) ?>" style="width:100%">
       </div>
       <div class="field">
-        <label class="check"><input type="checkbox" name="db_required" value="1" <?= ($manifest['database']['required'] ?? true) ? 'checked' : '' ?>> Requires database</label>
+        <label class="check"><input type="checkbox" name="db_required" value="1" <?= ($manifest['database']['required'] ?? true) ? 'checked' : '' ?>> <?= e(tx('Requires database')) ?></label>
       </div>
       <div class="field">
-        <label class="check"><input type="checkbox" name="strip_root" value="1" <?= ($manifest['download']['strip_root'] ?? true) ? 'checked' : '' ?>> Strip single top-level folder</label>
+        <label class="check"><input type="checkbox" name="strip_root" value="1" <?= ($manifest['download']['strip_root'] ?? true) ? 'checked' : '' ?>> <?= e(tx('Strip single top-level folder')) ?></label>
       </div>
     </fieldset>
 
     <div class="field">
-      <label class="check"><input type="checkbox" name="is_active" value="1" <?= aiVal($app, $old, 'is_active', '1') === '1' ? 'checked' : '' ?>> Active</label>
-      <label class="check" style="margin-left:16px"><input type="checkbox" name="is_featured" value="1" <?= aiVal($app, $old, 'is_featured', '0') === '1' ? 'checked' : '' ?>> Featured</label>
+      <label class="check"><input type="checkbox" name="is_active" value="1" <?= aiVal($app, $old, 'is_active', '1') === '1' ? 'checked' : '' ?>> <?= e(tx('Active')) ?></label>
+      <label class="check" style="margin-left:16px"><input type="checkbox" name="is_featured" value="1" <?= aiVal($app, $old, 'is_featured', '0') === '1' ? 'checked' : '' ?>> <?= e(tx('Featured')) ?></label>
     </div>
 
     <div class="field">
-      <label class="field-label">Advanced manifest JSON <span class="text-muted">(merged over the fields above; e.g. pip/npm/app/update_check sections)</span></label>
+      <label class="field-label"><?= e(tx('Advanced manifest JSON')) ?> <span class="text-muted">(merged over the fields above; e.g. pip/npm/app/update_check sections)</span></label>
       <textarea class="input" name="manifest_json" rows="6" spellcheck="false" style="width:100%;font-family:monospace"><?= e((string)($old['manifest_json'] ?? $manifestJsonDefault)) ?></textarea>
     </div>
 
     <div class="form-actions">
-      <button type="submit" class="btn btn-primary">Save</button>
-      <a href="<?= e(url('admin/appinstaller/applications')) ?>" class="btn btn-ghost">Cancel</a>
+      <button type="submit" class="btn btn-primary"><?= e(tx('Save')) ?></button>
+      <a href="<?= e(url('admin/appinstaller/applications')) ?>" class="btn btn-ghost"><?= e(tx('Cancel')) ?></a>
     </div>
   </form>
 </div>

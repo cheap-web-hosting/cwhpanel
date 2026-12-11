@@ -137,7 +137,7 @@ class AdminApplicationController extends ApplicationControllerBase
             app('session')->flash('error', 'Runtime probe failed: ' . $e->getMessage());
         }
         $content = view('admin/applications/runtimes', [
-            'title' => 'Runtimes',
+            'title' => t('adm.title_runtimes'),
             'installed' => $installed,
             'catalog' => \Modules\Applications\Services\AppService::RUNTIMES,
             'probeErrors' => $svc->runtimeProbeErrors(),

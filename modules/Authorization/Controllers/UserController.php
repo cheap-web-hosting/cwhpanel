@@ -27,7 +27,7 @@ class UserController
         );
 
         $content = view('admin/access/users', [
-            'title' => 'Admin Users',
+            'title' => t('adm.title_admin_users'),
             'users' => $users,
         ], 'layouts/admin');
 
@@ -39,7 +39,7 @@ class UserController
         $roles = app('db')->select('SELECT * FROM `roles` WHERE `is_system` = 0 OR `slug` IN (?, ?) ORDER BY `is_system` DESC, `name`', ['superadmin', 'admin']);
 
         $content = view('admin/access/user-form', [
-            'title' => 'Add Admin User',
+            'title' => t('adm.title_add_admin_user'),
             'user' => null,
             'roles' => $roles,
         ], 'layouts/admin');
@@ -125,7 +125,7 @@ class UserController
         $roles = app('db')->select('SELECT * FROM `roles` WHERE `is_system` = 0 OR `slug` IN (?, ?) ORDER BY `is_system` DESC, `name`', ['superadmin', 'admin']);
 
         $content = view('admin/access/user-form', [
-            'title' => 'Edit Admin: ' . $user['email'],
+            'title' => t('adm.title_edit_admin', ['email' => $user['email']]),
             'user' => $user,
             'roles' => $roles,
         ], 'layouts/admin');
