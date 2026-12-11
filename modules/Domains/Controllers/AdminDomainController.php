@@ -44,7 +44,7 @@ class AdminDomainController extends DomainControllerBase
         );
 
         $content = view('admin/domains/index', [
-            'title' => 'Domains',
+            'title' => t('adm.title_domains'),
             'domains' => $domains,
             'search' => $search,
         ], 'layouts/admin');
@@ -75,7 +75,7 @@ class AdminDomainController extends DomainControllerBase
         $accounts = app('db')->select('SELECT * FROM `accounts` WHERE `status` = ? ORDER BY `username`', ['active']);
         $parentDomains = app('db')->select('SELECT `id`,`name`,`type`,`account_id` FROM `domains` ORDER BY `name`');
         $content = view('admin/domains/subdomain', [
-            'title' => 'Add Subdomain',
+            'title' => t('adm.title_add_subdomain'),
             'domain' => null,
             'old' => [],
             'accounts' => $accounts,
@@ -86,9 +86,9 @@ class AdminDomainController extends DomainControllerBase
 
     private function renderForm(string $type, array $accounts, ?array $domain, array $old): Response
     {
-        $titles = ['main' => 'Add Domain', 'addon' => 'Add Addon Domain', 'parked' => 'Add Parked Domain'];
+        $titles = ['main' => t('adm.title_add_domain'), 'addon' => t('adm.title_add_addon_domain'), 'parked' => t('adm.title_add_parked_domain')];
         $content = view('admin/domains/form', [
-            'title' => $titles[$type] ?? 'Add Domain',
+            'title' => $titles[$type] ?? t('adm.title_add_domain'),
             'domain' => $domain,
             'old' => array_merge(['type' => $type], $old),
             'accounts' => $accounts,
@@ -183,7 +183,7 @@ class AdminDomainController extends DomainControllerBase
         $accounts = app('db')->select('SELECT * FROM `accounts` WHERE `status` = ? ORDER BY `username`', ['active']);
 
         $content = view('admin/domains/form', [
-            'title' => 'Edit Domain',
+            'title' => t('adm.title_edit_domain'),
             'domain' => $domain,
             'old' => [],
             'accounts' => $accounts,

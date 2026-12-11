@@ -14,13 +14,13 @@ class AdminDatabaseController {
         $dbs = app('db')->select(
             'SELECT d.*, a.`username` AS account_username FROM `hosting_databases` d LEFT JOIN `accounts` a ON a.`id` = d.`account_id` ORDER BY d.`name`'
         );
-        $content = view('admin/databases/index', ['title' => 'Databases', 'databases' => $dbs], 'layouts/admin');
+        $content = view('admin/databases/index', ['title' => t('adm.title_databases'), 'databases' => $dbs], 'layouts/admin');
         return new Response((string) $content);
     }
 
     public function create(): Response {
         $accounts = app('db')->select('SELECT * FROM `accounts` WHERE `status` = ? ORDER BY `username`', ['active']);
-        $content = view('admin/databases/form', ['title' => 'Add Database', 'accounts' => $accounts, 'old' => []], 'layouts/admin');
+        $content = view('admin/databases/form', ['title' => t('adm.title_add_database'), 'accounts' => $accounts, 'old' => []], 'layouts/admin');
         return new Response((string) $content);
     }
 
@@ -65,7 +65,7 @@ class AdminDatabaseController {
         $users = app('db')->select('SELECT * FROM `hosting_db_users` WHERE `database_id` = ?', [$id]);
         foreach ($users as &$u) { $u['hosts'] = $this->svc->remoteHosts((int) $u['id']); }
         unset($u);
-        $content = view('admin/databases/show', ['title' => 'Database: ' . $db['name'], 'database' => $db, 'size' => $size, 'users' => $users, 'mysqlRemote' => DatabaseService::remoteEnabled()], 'layouts/admin');
+        $content = view('admin/databases/show', ['title' => t('adm.title_database', ['name' => $db['name']]), 'database' => $db, 'size' => $size, 'users' => $users, 'mysqlRemote' => DatabaseService::remoteEnabled()], 'layouts/admin');
         return new Response((string)$content);
     }
 

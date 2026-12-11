@@ -44,7 +44,7 @@ class AdminDnsController
         [$ns1, $ns2] = \Modules\Dns\Services\DnsSettings::get();
 
         $content = view('admin/dns/zones', [
-            'title' => 'DNS Zones',
+            'title' => t('adm.title_dns_zones'),
             'zones' => $zones,
             'search' => $search,
             'nameservers' => ['ns1' => $ns1, 'ns2' => $ns2],
@@ -62,7 +62,7 @@ class AdminDnsController
         $accounts = app('db')->select('SELECT * FROM `accounts` WHERE `status` = ? ORDER BY `username`', ['active']);
 
         $content = view('admin/dns/zone-create', [
-            'title' => 'Add Zone',
+            'title' => t('adm.title_add_zone'),
             'accounts' => $accounts,
         ], 'layouts/admin');
 
@@ -213,7 +213,7 @@ class AdminDnsController
         }
 
         $content = view('admin/dns/zone-show', [
-            'title' => 'Zone: ' . $zoneName,
+            'title' => t('adm.title_zone', ['name' => $zoneName]),
             'zone' => $zone,
             'records' => $records,
             'rawOutput' => $output,
@@ -340,7 +340,7 @@ class AdminDnsController
         $templates = app('db')->select('SELECT * FROM `dns_templates` ORDER BY `is_system` DESC, `name`');
 
         $content = view('admin/dns/templates', [
-            'title' => 'DNS Templates',
+            'title' => t('adm.title_dns_templates'),
             'templates' => $templates,
         ], 'layouts/admin');
 
