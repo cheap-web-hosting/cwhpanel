@@ -242,6 +242,19 @@ if (!function_exists('t')) {
     }
 }
 
+if (!function_exists('tx')) {
+    /**
+     * Translate a UI label by its English source text. Catalogue entries live
+     * under the `ui.` namespace; a missing entry falls back to the source text
+     * so untranslated labels still render.
+     */
+    function tx(string $text): string
+    {
+        $translated = t('ui.' . $text);
+        return $translated === 'ui.' . $text ? $text : $translated;
+    }
+}
+
 if (!function_exists('locale')) {
     function locale(): string
     {

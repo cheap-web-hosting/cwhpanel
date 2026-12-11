@@ -245,7 +245,7 @@ class SecurityController {
         $offset = ($page-1)*$perPage;
         $total = (int)app('db')->scalar("SELECT COUNT(*) FROM `audit_logs`");
         $logs = app('db')->select("SELECT a.*, u.`email` FROM `audit_logs` a LEFT JOIN `users` u ON u.`id`=a.`user_id` ORDER BY a.`id` DESC LIMIT {$perPage} OFFSET {$offset}");
-        $content = view('admin/security/audit', ['title'=>'Audit Log','logs'=>$logs,'total'=>$total,'page'=>$page,'perPage'=>$perPage], 'layouts/admin');
+        $content = view('admin/security/audit', ['title'=>t('adm.title_audit'),'logs'=>$logs,'total'=>$total,'page'=>$page,'perPage'=>$perPage], 'layouts/admin');
         return new Response((string)$content);
     }
 

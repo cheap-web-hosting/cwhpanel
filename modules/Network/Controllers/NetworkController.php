@@ -19,12 +19,21 @@ class NetworkController {
             $agentError = 'Live address list unavailable: ' . $e->getMessage();
             app('logger')->warning('Network page degraded: ' . $e->getMessage());
         }
+        $accounts = app('db')->select(
+            'SELECT a.*, COUNT(DISTINCT w.`id`) AS `sites`,
+                    SUM(CASE WHEN w.`ipv4_address` IS NOT NULL AND w.`ipv4_address` != ? THEN 1 ELSE 0 END) AS `v4sites`
+             FROM `accounts` a LEFT JOIN `websites` w ON w.`account_id` = a.`id`
+             GROUP BY a.`id` ORDER BY a.`username`',
+            ['']
+        );
         $content = view('admin/network/index', [
-            'title' => 'IP Management',
+            'title' => t('adm.title_ip_management'),
             'enabled' => $this->ips->enabled(),
+            'prefix' => $this->currentPrefix(),
             'bound' => $bound,
             'agentError' => $agentError,
             'pool' => $this->ips->pool(),
+            'accounts' => $accounts,
             'sharedIp' => (string) env('PANEL_PUBLIC_IP', ''),
             'appNetns' => app(\Modules\Network\Services\AppNetnsService::class)->enabled(),
         ], 'layouts/admin');
@@ -33,7 +42,20 @@ class NetworkController {
 
     public function saveSettings(Request $request): Response {
         $enable = (bool) $request->input('enabled');
+        $prefix = trim((string) $request->input('prefix', ''));
         try {
+            if ($prefix !== '') {
+                $hasAssigned = app('db')->selectOne(
+                    "SELECT `id` FROM `accounts` WHERE `ipv6_address` IS NOT NULL AND `ipv6_address` != '' LIMIT 1"
+                );
+                if ($hasAssigned !== null) {
+                    $current = $this->currentPrefix();
+                    if (strtolower($prefix) !== strtolower($current)) {
+                        throw new \RuntimeException('Release all assigned addresses before changing the prefix.');
+                    }
+                }
+                $this->ips->setPrefix($prefix);
+            }
             $wasOff = !$this->ips->enabled();
             $this->ips->setEnabled($enable);
             // L-14 app network namespaces (independent toggle).
@@ -49,7 +71,7 @@ class NetworkController {
                 return Response::redirect('/admin/network');
             }
             if ($enable && $wasOff) {
-                app('session')->flash('success', 'Dedicated IPv4 pool enabled. Assign pool addresses per website.');
+                app('session')->flash('success', 'IP management enabled. Allocate addresses per account below (or run the backfill).');
             } else {
                 app('session')->flash('success', 'Network settings saved.');
             }
@@ -81,6 +103,65 @@ class NetworkController {
             app('session')->flash('error', $e->getMessage());
         }
         return Response::redirect('/admin/network');
+    }
+
+    public function allocate(int $id): Response {
+        $account = app('db')->selectOne('SELECT * FROM `accounts` WHERE `id` = ?', [$id]);
+        if ($account === null) {
+            return Response::redirect('/admin/network');
+        }
+        try {
+            $addr = $this->ips->allocateForAccount($account);
+            $this->ips->applyAccountIps($id);
+            app('session')->flash('success', 'Allocated ' . $addr . ' and applied to websites, DNS and mail.');
+        } catch (\Throwable $e) {
+            app('session')->flash('error', 'Allocation failed: ' . $e->getMessage());
+        }
+        return Response::redirect('/admin/network');
+    }
+
+    public function release(int $id): Response {
+        $account = app('db')->selectOne('SELECT * FROM `accounts` WHERE `id` = ?', [$id]);
+        if ($account === null) {
+            return Response::redirect('/admin/network');
+        }
+        try {
+            $this->ips->releaseForAccount($account);
+            $this->ips->applyAccountIps($id);
+            app('session')->flash('success', 'Address released; websites, DNS and mail reverted to shared.');
+        } catch (\Throwable $e) {
+            app('session')->flash('error', 'Release failed: ' . $e->getMessage());
+        }
+        return Response::redirect('/admin/network');
+    }
+
+    /**
+     * Backfill: allocate missing dedicated IPv6 for every active account
+     * and apply IP state everywhere (all websites, DNS, mail). The
+     * one-click rollout for the whole fleet — and the converge path after
+     * toggling the feature.
+     */
+    public function backfill(): Response {
+        try {
+            $res = $this->ips->backfill();
+            $msg = 'Backfill done: ' . $res['allocated'] . ' allocated, ' . $res['applied'] . ' accounts applied.';
+            if ($res['failed'] !== []) {
+                $msg .= ' ' . count($res['failed']) . ' failed (see log).';
+                app('logger')->warning('Network backfill failures: ' . json_encode($res['failed']));
+            }
+            app('session')->flash($res['failed'] === [] ? 'success' : 'error', $msg);
+        } catch (\Throwable $e) {
+            app('session')->flash('error', 'Backfill failed: ' . $e->getMessage());
+        }
+        return Response::redirect('/admin/network');
+    }
+
+    private function currentPrefix(): string {
+        try {
+            return $this->ips->prefix();
+        } catch (\Throwable $e) {
+            return IpAllocatorService::DEFAULT_PREFIX;
+        }
     }
 
     /**
