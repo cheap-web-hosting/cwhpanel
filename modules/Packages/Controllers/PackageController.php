@@ -26,6 +26,7 @@ class PackageController
         'mailbox_quota_max_mb',
         'mysql_max_user_connections', 'mysql_max_queries_per_hour',
         'mysql_max_updates_per_hour', 'mysql_max_statement_sec',
+        'php_pooled',
     ];
 
     /** Count limits: NULL = unlimited, 0 = none allowed (see LimitService). */
@@ -60,7 +61,7 @@ class PackageController
         );
 
         $content = view('admin/packages/index', [
-            'title' => 'Hosting Packages',
+            'title' => t('adm.title_packages'),
             'packages' => $packages,
         ], 'layouts/admin');
 
@@ -110,7 +111,7 @@ class PackageController
         $features = app(\Modules\Packages\Services\FeatureService::class)->forPackage($id);
 
         $content = view('admin/packages/show', [
-            'title' => 'Package: ' . $package['name'],
+            'title' => t('adm.title_package', ['name' => $package['name']]),
             'package' => $package,
             'accounts' => $accounts,
             'features' => $features,
@@ -345,7 +346,7 @@ class PackageController
     private function form(?array $package, array $old): Response
     {
         $content = view('admin/packages/form', [
-            'title' => $package ? 'Edit Package' : 'Add Package',
+            'title' => $package ? t('adm.title_edit_package') : t('adm.add_package'),
             'package' => $package,
             'old' => $old,
             'fields' => self::RESOURCE_FIELDS,
@@ -424,7 +425,8 @@ class PackageController
             'mysql_max_queries_per_hour' => 'required|integer',
             'mysql_max_updates_per_hour' => 'required|integer',
             'mysql_max_statement_sec' => 'required|integer',
-            'php_version' => 'sometimes|in:74,80,81,82,83,84',
+            'php_pooled' => 'sometimes|in:0,1',
+            'php_version' => 'sometimes|in:74,80,81,82,83,84,85',
         ];
     }
 

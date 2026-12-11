@@ -41,7 +41,7 @@ class AccountController
         );
 
         $content = view('admin/accounts/index', [
-            'title' => 'Accounts',
+            'title' => t('adm.title_accounts'),
             'accounts' => $accounts,
             'search' => $search,
             'status' => $status,
@@ -55,7 +55,7 @@ class AccountController
         $packages = app('db')->select('SELECT * FROM `packages` WHERE `is_active` = 1 ORDER BY `name`');
 
         $content = view('admin/accounts/form', [
-            'title' => 'Add Account',
+            'title' => t('adm.title_add_account'),
             'account' => null,
             'old' => app('session')->get('_old', []),
             'packages' => $packages,
@@ -121,7 +121,7 @@ class AccountController
         }
 
         $content = view('admin/accounts/show', [
-            'title' => 'Account: ' . $account['username'],
+            'title' => t('adm.title_account', ['name' => $account['username']]),
             'account' => $account,
             'sshKeys' => $sshKeys,
             'sshShell' => $ssh->shell($account['username']),
@@ -146,7 +146,7 @@ class AccountController
         $packages = app('db')->select('SELECT * FROM `packages` WHERE `is_active` = 1 ORDER BY `name`');
 
         $content = view('admin/accounts/form', [
-            'title' => 'Edit Account',
+            'title' => t('adm.title_edit_account'),
             'account' => $account,
             'old' => app('session')->get('_old', []),
             'packages' => $packages,
