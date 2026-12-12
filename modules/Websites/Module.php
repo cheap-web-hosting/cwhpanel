@@ -70,6 +70,7 @@ class Module extends \App\Foundation\Module\Module
             $router->get('/websites/{id}/logs/download', 'Modules\Websites\Controllers\AdminWebsiteController@logsDownload');
             $router->post('/websites/{id}/worker/restart', 'Modules\Websites\Controllers\AdminWebsiteController@workerRestart');
             $router->post('/websites/{id}/nginx-custom', 'Modules\Websites\Controllers\AdminWebsiteController@customNginxSave');
+            $router->post('/websites/{id}/engine-custom', 'Modules\Websites\Controllers\AdminWebsiteController@customEngineSave');
             $router->post('/websites/{id}/maintenance', 'Modules\Websites\Controllers\AdminWebsiteController@maintenanceToggle');
             $router->post('/websites/{id}/https', 'Modules\Websites\Controllers\AdminWebsiteController@httpsSave');
             $router->post('/websites/{id}/ipv4', 'Modules\Websites\Controllers\AdminWebsiteController@ipv4Save');
@@ -101,12 +102,15 @@ class Module extends \App\Foundation\Module\Module
             $router->get('/websites/{id}/logs/download', 'Modules\Websites\Controllers\CustomerWebsiteController@logsDownload');
             $router->post('/websites/{id}/worker/restart', 'Modules\Websites\Controllers\CustomerWebsiteController@workerRestart');
             $router->post('/websites/{id}/nginx-custom', 'Modules\Websites\Controllers\CustomerWebsiteController@customNginxSave');
+            $router->post('/websites/{id}/engine-custom', 'Modules\Websites\Controllers\CustomerWebsiteController@customEngineSave');
             $router->post('/websites/{id}/maintenance', 'Modules\Websites\Controllers\CustomerWebsiteController@maintenanceToggle');
             $router->post('/websites/{id}/https', 'Modules\Websites\Controllers\CustomerWebsiteController@httpsSave');
             $router->post('/websites/{id}/rate-limit', 'Modules\Websites\Controllers\CustomerWebsiteController@rateLimitSave');
             $router->get('/php-versions', 'Modules\Websites\Controllers\CustomerWebsiteController@phpOverview');
             $router->get('/websites/{id}/php', 'Modules\Websites\Controllers\CustomerWebsiteController@phpSettings');
             $router->post('/websites/{id}/php', 'Modules\Websites\Controllers\CustomerWebsiteController@updatePhpSettings');
+            $router->post('/websites/{id}/php/modules', 'Modules\Websites\Controllers\CustomerWebsiteController@moduleInstall');
+            $router->post('/websites/{id}/php/modules/remove', 'Modules\Websites\Controllers\CustomerWebsiteController@moduleRemove');
             $router->post('/websites/{id}/php/dirs', 'Modules\Websites\Controllers\CustomerWebsiteController@phpDirSave');
             $router->post('/websites/{id}/php/dirs/delete', 'Modules\Websites\Controllers\CustomerWebsiteController@phpDirDelete');
         });
@@ -159,6 +163,7 @@ class Module extends \App\Foundation\Module\Module
             \Modules\Websites\Migrations\AddWebsitePhpDirs::class,
             \Modules\Websites\Migrations\AddIpv4ToWebsites::class,
             \Modules\Websites\Migrations\AddConnLimitToWebsites::class,
+            \Modules\Websites\Migrations\AddCustomWebEngine::class,
         ];
     }
 }

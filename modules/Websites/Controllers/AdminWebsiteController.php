@@ -349,6 +349,24 @@ class AdminWebsiteController
         return Response::redirect('/admin/websites/' . $id);
     }
 
+    public function customEngineSave(int $id, Request $request): Response
+    {
+        if ($this->findOrRedirect($id) === null) {
+            return Response::redirect('/admin/websites');
+        }
+        $engine = strtolower(trim((string) $request->input('engine', '')));
+        try {
+            app(\Modules\Websites\Services\WebEngineCustomService::class)->save(
+                $id, $engine, (string) $request->input('custom', '')
+            );
+            audit('website.custom_engine.updated', 'website', $id, ['engine' => $engine]);
+            app('session')->flash('success', 'Custom ' . ($engine === 'apache' ? 'Apache' : 'OpenLiteSpeed') . ' directives applied.');
+        } catch (\Throwable $e) {
+            app('session')->flash('error', $e->getMessage());
+        }
+        return Response::redirect('/admin/websites/' . $id);
+    }
+
     public function customNginxSave(int $id, Request $request): Response
     {
         if ($this->findOrRedirect($id) === null) {

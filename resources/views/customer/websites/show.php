@@ -117,6 +117,35 @@
   </form>
 </div>
 
+
+<h2 class="section-title"><?= e(tx('Apache custom directives')) ?></h2>
+<div class="panel" style="padding:16px">
+  <form method="post" action="<?= e(url('panel/websites/' . $wid . '/engine-custom')) ?>" class="form-stack">
+    <?= csrf_field() ?>
+    <input type="hidden" name="engine" value="apache">
+    <div class="field">
+      <label class="field-label" for="custom_apache"><?= e(tx('Directives')) ?></label>
+      <textarea class="input" id="custom_apache" name="custom" rows="5" maxlength="8192" style="font-family:monospace" placeholder="Header set X-Custom &quot;yes&quot;&#10;ExpiresActive On&#10;Redirect 301 /old /new"><?= e((string) ($website['custom_apache'] ?? '')) ?></textarea>
+      <p class="field-help"><?= e(tx('Allowed: Header, ExpiresActive/ByType/Default, ErrorDocument, Redirect/RedirectMatch, DirectoryIndex, AddDefaultCharset, FileETag. Local targets only.')) ?></p>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary"><?= e(tx('Apply Apache directives')) ?></button></div>
+  </form>
+</div>
+
+<h2 class="section-title"><?= e(tx('OpenLiteSpeed custom rewrite rules')) ?></h2>
+<div class="panel" style="padding:16px">
+  <form method="post" action="<?= e(url('panel/websites/' . $wid . '/engine-custom')) ?>" class="form-stack">
+    <?= csrf_field() ?>
+    <input type="hidden" name="engine" value="openlitespeed">
+    <div class="field">
+      <label class="field-label" for="custom_openlitespeed"><?= e(tx('Rewrite rules')) ?></label>
+      <textarea class="input" id="custom_openlitespeed" name="custom" rows="5" maxlength="8192" style="font-family:monospace" placeholder="rewriteRule ^/old$ /new [R=301,L]"><?= e((string) ($website['custom_openlitespeed'] ?? '')) ?></textarea>
+      <p class="field-help"><?= e(tx('Only rewriteCond/rewriteRule lines with local targets; proxying is not allowed.')) ?></p>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary"><?= e(tx('Apply OpenLiteSpeed rules')) ?></button></div>
+  </form>
+</div>
+
 <h2 class="section-title"><?= e(t('website.privacy')) ?></h2>
 <?php $leech = $leech ?? []; ?>
 <?php if (!empty($leech)): ?>

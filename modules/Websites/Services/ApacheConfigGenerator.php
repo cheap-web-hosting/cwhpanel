@@ -222,6 +222,17 @@ class ApacheConfigGenerator
             $out[] = $block;
         }
 
+        // Website custom directives (allowlisted by WebEngineCustomService
+        // and re-validated by the agent between these markers).
+        $custom = trim((string) ($site['custom_apache'] ?? ''));
+        if ($custom !== '') {
+            $out[] = '    # cwhpanel-custom-begin';
+            foreach (explode("\n", $custom) as $line) {
+                $out[] = '    ' . $line;
+            }
+            $out[] = '    # cwhpanel-custom-end';
+        }
+
         $out[] = '</VirtualHost>';
         $out[] = '';
         return implode("\n", $out);
