@@ -35,6 +35,11 @@ $queued = $queued ?? 0;
         <button type="submit" class="btn btn-primary"><?= e(tx('Save web server')) ?></button>
       </div>
     </form>
+    <?php if (empty($engines['openlitespeed']['available']) && class_exists('Modules\\OpenLiteSpeed\\Module')): ?>
+      <p class="text-muted" style="margin:12px 0 0">
+        <?= e(tx('OpenLiteSpeed (paid edition) is not installed. Install the LiteSpeed repository and the openlitespeed RPM, then keep the distro lsws service disabled: the panel runs one backend per account from the binary.')) ?>
+      </p>
+    <?php endif; ?>
   </div>
 </div>
 

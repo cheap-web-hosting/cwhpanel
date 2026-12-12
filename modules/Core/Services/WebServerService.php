@@ -99,7 +99,7 @@ class WebServerService
             return ['status' => 'success', 'output' => 'nginx engine uses the edge directly.'];
         }
         if ($engine === 'openlitespeed') {
-            return ['status' => 'error', 'output' => 'OpenLiteSpeed backend support is not available yet.'];
+            return $this->syncOpenLiteSpeed($account);
         }
 
         $port = (new NginxIsolationService())->portFor((int) $account['id']);
@@ -144,6 +144,75 @@ class WebServerService
         return ['status' => 'success', 'output' => 'apache backend active on 127.0.0.1:' . $port];
     }
 
+    /**
+     * Render and (re)start the per-account OpenLiteSpeed backend. The engine
+     * module supplies the renderer; without it the paid engine is not
+     * selectable (availability gate).
+     *
+     * @return array{status:string,output:string}
+     */
+    private function syncOpenLiteSpeed(array $account): array
+    {
+        if (!class_exists('Modules\\OpenLiteSpeed\\Services\\OpenLiteSpeedConfigGenerator')) {
+            return ['status' => 'error', 'output' => 'OpenLiteSpeed requires the paid edition module.'];
+        }
+        $port = (new NginxIsolationService())->portFor((int) $account['id']);
+        if ($port === null) {
+            return ['status' => 'error', 'output' => 'account id too large for a backend port.'];
+        }
+        try {
+            $rendered = (new \Modules\OpenLiteSpeed\Services\OpenLiteSpeedConfigGenerator())
+                ->generate($account, $port);
+        } catch (\Throwable $e) {
+            return ['status' => 'error', 'output' => 'config render failed: ' . $e->getMessage()];
+        }
+
+        $prov = app('provisioning');
+        $username = (string) $account['username'];
+        $tree = $prov->execute('web.backend.tree', ['account' => $username, 'engine' => 'openlitespeed']);
+        if (($tree['status'] ?? '') !== 'success') {
+            return ['status' => 'error', 'output' => 'tree: ' . (string) ($tree['output'] ?? 'failed')];
+        }
+
+        $files = ['httpd_config.conf' => $rendered['server']];
+        foreach ($rendered['vhosts'] as $name => $conf) {
+            $files['vhconf/' . $name] = $conf;
+        }
+        foreach ($files as $file => $contents) {
+            $result = $prov->execute('web.backend.write', [
+                'account' => $username,
+                'engine' => 'openlitespeed',
+                'port' => (string) $port,
+                'file' => $file,
+                'config' => $contents,
+            ]);
+            if (($result['status'] ?? '') !== 'success') {
+                return ['status' => 'error', 'output' => 'write ' . $file . ': ' . (string) ($result['output'] ?? 'failed')];
+            }
+        }
+
+        $start = $prov->execute('web.backend.start', $this->startArgs($account, 'openlitespeed'));
+        if (($start['status'] ?? '') !== 'success') {
+            return ['status' => 'error', 'output' => 'start: ' . (string) ($start['output'] ?? 'failed')];
+        }
+
+        $active = false;
+        for ($i = 0; $i < 8; $i++) {
+            usleep(300000);
+            $status = $prov->execute('web.backend.status', ['account' => $username]);
+            if (trim((string) ($status['output'] ?? '')) === 'active') {
+                $active = true;
+                break;
+            }
+        }
+        if (!$active) {
+            return ['status' => 'error', 'output' => 'backend did not start; see /home/'
+                . $username . '/web/openlitespeed/logs/error.log'];
+        }
+
+        return ['status' => 'success', 'output' => 'openlitespeed backend active on 127.0.0.1:' . $port];
+    }
+
     /** @return array<string,string> */
     private function startArgs(array $account, string $engine): array
     {
@@ -163,7 +232,7 @@ class WebServerService
                 ? (new NginxIsolationService())->status($account)
                 : 'edge';
         }
-        if ($engine === 'apache') {
+        if ($engine === 'apache' || $engine === 'openlitespeed') {
             $result = app('provisioning')->execute('web.backend.status', [
                 'account' => $account['username'],
             ]);
@@ -192,9 +261,6 @@ class WebServerService
         if ($this->isPaid($target) && !class_exists('Modules\\OpenLiteSpeed\\Module')) {
             return ['status' => 'error', 'output' => 'OpenLiteSpeed requires the paid edition module.', 'engine' => $previous];
         }
-        if ($target === 'openlitespeed') {
-            return ['status' => 'error', 'output' => 'OpenLiteSpeed backend support is not available yet.', 'engine' => $previous];
-        }
 
         $db = app('db');
         $id = (int) $account['id'];
@@ -202,20 +268,20 @@ class WebServerService
         $oldPort = $account['web_port'] ?? null;
 
         if ($target === $previous) {
-            $healthy = $target !== 'apache'
+            $healthy = $target === 'nginx'
                 || (($account['web_port'] ?? null) !== null && $this->status($account) === 'active');
             if ($healthy) {
                 return ['status' => 'success', 'output' => 'Already using ' . self::ENGINES[$target]['label'] . '.', 'engine' => $target];
             }
         }
 
-        if ($target === 'apache') {
+        if ($target !== 'nginx') {
             $port = (new NginxIsolationService())->portFor($id);
             if ($port === null) {
                 return ['status' => 'error', 'output' => 'account id too large for a backend port.', 'engine' => $previous];
             }
-            $db->update('accounts', ['web_engine' => $override ? 'apache' : null, 'web_port' => $port], '`id` = ?', [$id]);
-            $account['web_engine'] = $override ? 'apache' : null;
+            $db->update('accounts', ['web_engine' => $override ? $target : null, 'web_port' => $port], '`id` = ?', [$id]);
+            $account['web_engine'] = $override ? $target : null;
             $account['web_port'] = $port;
 
             // The backend reuses the account's loopback port; a running nginx
@@ -234,7 +300,8 @@ class WebServerService
                 $sync = $this->syncBackend($account);
                 if ($sync['status'] === 'success') {
                     (new NginxIsolationService())->rewriteVhosts($account, $port, false, false);
-                    return ['status' => 'success', 'output' => 'Switched to Apache (' . $sync['output'] . ').', 'engine' => 'apache'];
+                    $label = self::ENGINES[$target]['label'];
+                    return ['status' => 'success', 'output' => 'Switched to ' . $label . ' (' . $sync['output'] . ').', 'engine' => $target];
                 }
             } catch (\Throwable $e) {
                 $sync = ['status' => 'error', 'output' => $e->getMessage()];
@@ -249,12 +316,14 @@ class WebServerService
             return ['status' => 'error', 'output' => 'Switch failed: ' . $sync['output'], 'engine' => $previous];
         }
 
-        // Back to nginx.
+        // Back to nginx. An explicit choice persists as the 'nginx' override:
+        // with a global default of Apache, clearing the override would keep
+        // the account on Apache and the edge/backend state would disagree.
         if (($oldPort ?? null) !== null) {
             app('provisioning')->execute('web.backend.stop', ['account' => $account['username']]);
         }
-        $db->update('accounts', ['web_engine' => null, 'web_port' => null], '`id` = ?', [$id]);
-        $account['web_engine'] = null;
+        $db->update('accounts', ['web_engine' => $override ? 'nginx' : null, 'web_port' => null], '`id` = ?', [$id]);
+        $account['web_engine'] = $override ? 'nginx' : null;
         $account['web_port'] = null;
         $this->restoreEdge($account, 'nginx');
         return ['status' => 'success', 'output' => 'Switched to Nginx.', 'engine' => 'nginx'];

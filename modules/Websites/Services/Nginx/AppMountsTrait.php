@@ -176,6 +176,36 @@ trait AppMountsTrait
 
 
     /**
+     * Webroot of a completed catalog app installed at a domain root, for the
+     * non-nginx engine generators (Apache/OpenLiteSpeed). Returns the webroot
+     * directory name (e.g. "public") or null when the docroot has no
+     * completed webroot app. Best-effort.
+     */
+    public function webrootForDocroot(int $accountId, string $docroot): ?string
+    {
+        $docroot = rtrim($docroot, '/');
+        if ($accountId <= 0 || $docroot === '') {
+            return null;
+        }
+        try {
+            $rows = app('db')->select(
+                "SELECT `application_slug` FROM `ai_installations`
+                  WHERE `account_id` = ? AND `status` = 'completed' AND `path` = ?",
+                [$accountId, $docroot]
+            );
+        } catch (\Throwable $e) {
+            return null;
+        }
+        foreach ($rows as $row) {
+            $webroot = $this->appWebroot((string) ($row['application_slug'] ?? ''));
+            if ($webroot !== '' && preg_match('#^[A-Za-z0-9._-]+$#', $webroot) === 1) {
+                return $webroot;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Framework webroot for a catalog app (manifest `webroot`), or '' when
      * the app serves from its install root. Best-effort: unknown slugs and
      * pre-migration tables return ''.

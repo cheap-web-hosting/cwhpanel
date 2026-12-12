@@ -145,7 +145,7 @@ try {
     $engineDefault = app(\Modules\Core\Services\WebServerService::class)->defaultEngine();
     foreach ($db->select("SELECT * FROM `accounts` WHERE `status` = 'active'") as $row) {
         $engine = strtolower((string) ($row['web_engine'] ?? '')) ?: $engineDefault;
-        if ($engine !== 'apache') {
+        if ($engine !== 'apache' && $engine !== 'openlitespeed') {
             continue;
         }
         $r = app(\Modules\Core\Services\WebServerService::class)->syncBackend($row);

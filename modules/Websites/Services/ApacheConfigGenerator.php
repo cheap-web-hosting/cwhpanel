@@ -55,6 +55,17 @@ class ApacheConfigGenerator
             $lines[] = 'LoadModule ' . $directive . ' ' . $moduleDir . '/' . $module;
         }
         $lines[] = '';
+        // One child process with a bounded thread pool: the backend shares the
+        // account's cgroup task budget with its PHP-FPM masters, and the
+        // distro defaults (3 x 25 threads) consume ~80 tasks per account.
+        $lines[] = '<IfModule mpm_event_module>';
+        $lines[] = '    StartServers 1';
+        $lines[] = '    MinSpareThreads 4';
+        $lines[] = '    MaxSpareThreads 8';
+        $lines[] = '    ThreadsPerChild 8';
+        $lines[] = '    MaxRequestWorkers 8';
+        $lines[] = '    MaxConnectionsPerChild 0';
+        $lines[] = '</IfModule>';
 
         foreach ($this->sites($account) as $site) {
             $lines[] = $this->vhost($site, $account, $port);
@@ -100,6 +111,18 @@ class ApacheConfigGenerator
         if ($docroot === '') {
             return '';
         }
+        // Framework apps installed at the domain root serve from their
+        // webroot (Laravel public/, …) exactly like the nginx generator.
+        try {
+            $webroot = (new NginxConfigGenerator())->webrootForDocroot((int) ($account['id'] ?? 0), $docroot);
+            if ($webroot !== null) {
+                $docroot .= '/' . $webroot;
+            }
+        } catch (\Throwable $e) {
+            // Keep the site renderable; a catalog lookup failure must not
+            // take the backend down.
+        }
+
         $php = (string) ($site['php_version'] ?? '84');
         $socket = PhpVersionsService::socket($username, $php);
         $siteId = (int) ($site['id'] ?? 0);
@@ -132,10 +155,6 @@ class ApacheConfigGenerator
         $out[] = '    FallbackResource /index.php';
 
         foreach ($this->phpDirBlocks($siteId, $docroot, $username) as $block) {
-            $out[] = '';
-            $out[] = $block;
-        }
-        foreach ($this->privacyBlocks($siteId, $docroot, $username) as $block) {
             $out[] = '';
             $out[] = $block;
         }
@@ -191,36 +210,4 @@ class ApacheConfigGenerator
         return $blocks;
     }
 
-    /**
-     * Directory privacy: Apache Basic auth against the same htpasswd files the
-     * nginx worker path uses, so credentials are shared across engines.
-     *
-     * @return string[]
-     */
-    private function privacyBlocks(int $websiteId, string $docroot, string $username): array
-    {
-        $rows = app('db')->select(
-            'SELECT * FROM `website_protected_dirs` WHERE `website_id` = ? ORDER BY `path`',
-            [$websiteId]
-        );
-        $blocks = [];
-        foreach ($rows as $row) {
-            if (empty($row['enabled'])) {
-                continue;
-            }
-            $path = trim((string) ($row['path'] ?? ''), '/');
-            if ($path === '' || str_contains($path, '..')) {
-                continue;
-            }
-            $htpasswd = PrivacyService::htpasswdPath($username, $websiteId, (int) $row['id']);
-            $title = str_replace(['"', "\n"], '', (string) ($row['title'] ?? 'Restricted area'));
-            $blocks[] = '    <Directory "' . $docroot . '/' . $path . '">' . "\n"
-                . '        AuthType Basic' . "\n"
-                . '        AuthName "' . $title . '"' . "\n"
-                . '        AuthUserFile ' . $htpasswd . "\n"
-                . '        Require valid-user' . "\n"
-                . '    </Directory>';
-        }
-        return $blocks;
-    }
 }

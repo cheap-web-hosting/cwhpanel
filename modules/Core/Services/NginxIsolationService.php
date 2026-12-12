@@ -367,6 +367,16 @@ class NginxIsolationService
             // here too when the site has a certificate installed (the worker
             // copy is stripped of it above). Dedicated IPs ride along when
             // IP management is enabled (additive: wildcards always stay).
+            // Backend engines (Apache/OpenLiteSpeed) have no per-account
+            // nginx worker vhost to carry directory privacy, so the edge
+            // enforces it here (and proxies the authorized request).
+            $engine = 'nginx';
+            try {
+                $engine = (new WebServerService())->effectiveEngine($account);
+            } catch (\Throwable $e) {
+            }
+            $privacy = $engine === 'nginx' ? '' : $this->frontDoorPrivacy($website, $account, $port);
+
             $frontDoor = $this->frontDoorBlock(
                 $name,
                 $port,
@@ -376,7 +386,8 @@ class NginxIsolationService
                 $this->frontDoorTls($name, $website),
                 $this->frontDoorIps($website, $account),
                 $this->connLimitFor($website, $account),
-                $this->ipDeniesFor((int) ($website['id'] ?? 0))
+                $this->ipDeniesFor((int) ($website['id'] ?? 0)),
+                $privacy
             );
             try {
                 app('provisioning')->execute('nginx.logs.touch', ['name' => $name]);
@@ -736,7 +747,63 @@ class NginxIsolationService
         return $out;
     }
 
-    private function frontDoorBlock(string $name, int $port, bool $wafEnabled, bool $maintenance = false, ?array $rateLimit = null, ?array $tls = null, ?array $ips = null, ?array $connLimit = null, array $denies = []): string
+    /**
+     * Directory privacy for backend-engine sites: auth is enforced at the
+     * edge (the only hop that sees real clients) and the authorized request
+     * is proxied to the engine backend. The htpasswd store is the account's
+     * existing one (bcrypt), readable by the nginx edge.
+     */
+    private function frontDoorPrivacy(array $website, array $account, int $port): string
+    {
+        $websiteId = (int) ($website['id'] ?? 0);
+        if ($websiteId <= 0) {
+            return '';
+        }
+        try {
+            $dirs = app('db')->select(
+                'SELECT * FROM `website_protected_dirs` WHERE `website_id` = ? AND `enabled` = 1 ORDER BY `path`',
+                [$websiteId]
+            );
+        } catch (\Throwable $e) {
+            return '';
+        }
+        $blocks = '';
+        foreach ($dirs as $dir) {
+            $users = app('db')->select(
+                'SELECT COUNT(*) AS n FROM `website_dir_users` WHERE `protected_dir_id` = ?',
+                [(int) $dir['id']]
+            );
+            if ((int) ($users[0]['n'] ?? 0) <= 0) {
+                continue;
+            }
+            $path = trim((string) ($dir['path'] ?? ''), '/');
+            if ($path === '' || str_contains($path, '..') || preg_match('#[^A-Za-z0-9._/-]#', $path) === 1) {
+                continue;
+            }
+            try {
+                $htpasswd = \Modules\Websites\Services\PrivacyService::htpasswdPath(
+                    (string) $account['username'], $websiteId, (int) $dir['id']
+                );
+            } catch (\Throwable $e) {
+                continue;
+            }
+            $title = str_replace(['"', "\n"], '', (string) ($dir['title'] ?? 'Restricted'));
+            $location = '/' . $path . '/';
+            $blocks .= "\n    # Directory Privacy: {$location}\n"
+                . "    location ^~ {$location} {\n"
+                . "        auth_basic \"{$title}\";\n"
+                . "        auth_basic_user_file {$htpasswd};\n"
+                . "        proxy_pass http://127.0.0.1:{$port};\n"
+                . "        proxy_set_header Host \$host;\n"
+                . "        proxy_set_header X-Real-IP \$remote_addr;\n"
+                . "        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;\n"
+                . "        proxy_set_header X-Forwarded-Proto \$scheme;\n"
+                . "    }\n";
+        }
+        return $blocks;
+    }
+
+    private function frontDoorBlock(string $name, int $port, bool $wafEnabled, bool $maintenance = false, ?array $rateLimit = null, ?array $tls = null, ?array $ips = null, ?array $connLimit = null, array $denies = [], string $authBlocks = ''): string
     {
         $name = strtolower(trim($name));
 
@@ -784,7 +851,7 @@ class NginxIsolationService
 
         $location = $maintenance
             ? "    location / {\n        add_header Retry-After 3600 always;\n        return 503;\n    }\n"
-            : <<<NGINX
+            : $authBlocks . <<<NGINX
                 location / {
                     proxy_pass http://127.0.0.1:{$port};
                     proxy_set_header Host \$host;

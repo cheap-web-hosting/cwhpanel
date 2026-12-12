@@ -56,6 +56,41 @@
   </div>
 </div>
 
+<?php
+$webEngines = $webEngines ?? [];
+$webEngineEffective = $webEngineEffective ?? 'nginx';
+$webEngineDefault = $webEngineDefault ?? 'nginx';
+$webEngineStatus = $webEngineStatus ?? 'unknown';
+$webOverride = (string) ($account['web_engine'] ?? '');
+?>
+<h2 class="section-title"><?= e(tx('Site web server')) ?></h2>
+<div class="panel" style="padding:16px">
+  <p class="text-muted" style="margin-top:0"><?= e(tx('Nginx stays the public edge (TLS, ACME, WAF, rate limits, IP denies). The selected engine serves this account on a loopback backend and executes PHP through the same PHP-FPM masters.')) ?></p>
+  <p>
+    <?= e(tx('Effective engine')) ?>: <strong><?= e($webEngines[$webEngineEffective]['label'] ?? $webEngineEffective) ?></strong>
+    <span class="text-muted">(<?= e($webOverride === '' ? tx('inherits the default') : tx('explicit override')) ?>)</span>
+    &middot; <?= e(tx('Default')) ?>: <code><?= e($webEngineDefault) ?></code>
+    &middot; <?= e(tx('Backend')) ?>: <code><?= e($webEngineStatus) ?></code>
+  </p>
+  <form method="post" action="<?= e(url('admin/accounts/' . $account['id'] . '/web-engine')) ?>" class="form-stack">
+    <?= csrf_field() ?>
+    <div class="field">
+      <label class="field-label" for="web-engine"><?= e(tx('Engine for this account')) ?></label>
+      <select class="input" id="web-engine" name="engine" style="max-width:280px">
+        <option value="" <?= $webOverride === '' ? 'selected' : '' ?>><?= e(tx('Inherit default')) ?></option>
+        <?php foreach ($webEngines as $id => $meta): if (empty($meta['available'])) { continue; } ?>
+          <option value="<?= e($id) ?>" <?= $webOverride === $id ? 'selected' : '' ?>>
+            <?= e($meta['label']) ?><?= !empty($meta['paid']) ? ' (' . e(tx('paid')) . ')' : '' ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"><?= e(tx('Switch engine')) ?></button>
+    </div>
+  </form>
+</div>
+
 <h2 class="section-title"><?= e(t('sec.ssh_access')) ?></h2>
 <?php if (!empty($agentError)): ?>
   <div class="flash flash-error" style="margin-bottom:12px"><?= e($agentError) ?></div>

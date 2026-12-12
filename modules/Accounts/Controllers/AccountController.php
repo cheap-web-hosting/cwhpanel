@@ -120,9 +120,21 @@ class AccountController
             $agentError = 'SSH state unavailable: ' . $e->getMessage();
         }
 
+        $webSvc = app(\Modules\Core\Services\WebServerService::class);
+        $webEngineStatus = '';
+        try {
+            $webEngineStatus = $webSvc->status($account);
+        } catch (\Throwable $e) {
+            $webEngineStatus = 'unknown';
+        }
+
         $content = view('admin/accounts/show', [
             'title' => t('adm.title_account', ['name' => $account['username']]),
             'account' => $account,
+            'webEngines' => $webSvc->engines(),
+            'webEngineDefault' => $webSvc->defaultEngine(),
+            'webEngineEffective' => $webSvc->effectiveEngine($account),
+            'webEngineStatus' => $webEngineStatus,
             'sshKeys' => $sshKeys,
             'sshShell' => $ssh->shell($account['username']),
             'sshEnabled' => $ssh->sshEnabled($account['username']),
