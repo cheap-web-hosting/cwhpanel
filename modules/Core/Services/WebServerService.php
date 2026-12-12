@@ -16,6 +16,8 @@ use Modules\Websites\Services\ApacheConfigGenerator;
  */
 class WebServerService
 {
+    private static ?bool $olsInstalled = null;
+
     public const ENGINES = [
         'nginx' => ['label' => 'Nginx', 'paid' => false],
         'apache' => ['label' => 'Apache', 'paid' => false],
@@ -67,10 +69,24 @@ class WebServerService
         return match ($engine) {
             'nginx' => is_file('/usr/sbin/nginx'),
             'apache' => is_file('/usr/sbin/httpd'),
-            'openlitespeed' => class_exists('Modules\\OpenLiteSpeed\\Module')
-                && (is_file('/usr/local/lsws/bin/openlitespeed') || is_file('/usr/local/lsws/bin/lshttpd')),
+            // The binary lives outside the panel pool's open_basedir, so ask
+            // the privileged agent instead of stat()ing it from PHP-FPM.
+            'openlitespeed' => class_exists('Modules\\OpenLiteSpeed\\Module') && $this->openLiteSpeedInstalled(),
             default => false,
         };
+    }
+
+    private function openLiteSpeedInstalled(): bool
+    {
+        if (self::$olsInstalled !== null) {
+            return self::$olsInstalled;
+        }
+        try {
+            $result = app('provisioning')->execute('web.backend.available', ['engine' => 'openlitespeed']);
+            return self::$olsInstalled = trim((string) ($result['output'] ?? '')) !== '';
+        } catch (\Throwable $e) {
+            return self::$olsInstalled = false;
+        }
     }
 
     /** @return array<string,array{label:string,paid:bool,available:bool}> */
@@ -340,6 +356,14 @@ class WebServerService
                 $iso->restoreVhosts($account);
             }
             return;
+        }
+        // Re-start the previous backend as part of a rollback: an engine
+        // switch stops the old unit first, so rewriting vhosts alone would
+        // leave the site 502.
+        try {
+            $this->syncBackend($account);
+        } catch (\Throwable $e) {
+            app('logger')->warning('Backend restore after rollback failed: ' . $e->getMessage());
         }
         $port = (int) ($account['web_port'] ?? 0);
         if ($port > 0) {

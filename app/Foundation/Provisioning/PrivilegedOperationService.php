@@ -87,11 +87,12 @@ class PrivilegedOperationService
         'nginx.worker.vhost.write' => ['account', 'name', 'contents'],
         'nginx.worker.start' => ['account', 'mcs_category'],
         'web.backend.tree' => ['account', 'engine'],
-        'web.backend.write' => ['account', 'engine', 'port', 'config'],
+        'web.backend.write' => ['account', 'engine', 'port', '?file', 'config'],
         'web.backend.test' => ['account', 'engine'],
         'web.backend.start' => ['account', 'engine', 'mcs_category'],
         'web.backend.stop' => ['account'],
         'web.backend.status' => ['account'],
+        'web.backend.available' => ['engine'],
 
         'nginx.worker.stop' => ['account'],
         'nginx.worker.status' => ['account'],
