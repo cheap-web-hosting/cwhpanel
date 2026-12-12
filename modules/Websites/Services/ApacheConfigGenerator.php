@@ -112,16 +112,28 @@ class ApacheConfigGenerator
             return '';
         }
         // Framework apps installed at the domain root serve from their
-        // webroot (Laravel public/, …) exactly like the nginx generator.
+        // webroot (Laravel public/, …) and may need extra front controllers,
+        // static asset dirs, a query-arg router and sensitive-path denies —
+        // the same features the nginx generator implements.
+        $rawRoot = $docroot;
+        $app = null;
         try {
-            $webroot = (new NginxConfigGenerator())->webrootForDocroot((int) ($account['id'] ?? 0), $docroot);
-            if ($webroot !== null) {
-                $docroot .= '/' . $webroot;
-            }
+            $app = (new NginxConfigGenerator())->rootAppForDocroot((int) ($account['id'] ?? 0), $docroot);
         } catch (\Throwable $e) {
-            // Keep the site renderable; a catalog lookup failure must not
-            // take the backend down.
+            $app = null;
         }
+        $appWebroot = (string) ($app['webroot'] ?? '');
+        if ($appWebroot !== '') {
+            $docroot .= '/' . $appWebroot;
+        }
+        $front = (string) ($app['front'] ?? 'index.php');
+        if (preg_match('#^[A-Za-z0-9._-]+\.php$#', $front) !== 1) {
+            $front = 'index.php';
+        }
+        $pageParam = (string) ($app['page_param'] ?? '');
+        $appRoutes = (array) ($app['routes'] ?? []);
+        $appStatics = (array) ($app['static'] ?? []);
+        $appDenies = (array) ($app['deny_paths'] ?? []);
 
         $php = (string) ($site['php_version'] ?? '84');
         $socket = PhpVersionsService::socket($username, $php);
@@ -147,12 +159,63 @@ class ApacheConfigGenerator
         $out[] = '    <FilesMatch "\\.php$">';
         $out[] = '        SetHandler "proxy:unix:' . $socket . '|fcgi://localhost"';
         $out[] = '    </FilesMatch>';
+        // Route front controllers append PATH_INFO (/api/... => index.php/...).
+        $out[] = '    AcceptPathInfo On';
         $out[] = '';
-        // Existing files are served as-is; anything else goes to the front
-        // controller (parity with nginx try_files /index.php?$query_string).
-        // RewriteCond -f is unreliable in the proxied vhost context, so use
-        // Apache's FallbackResource which has exactly these semantics.
-        $out[] = '    FallbackResource /index.php';
+
+        // Static asset dirs beside the webroot (e.g. EspoCRM client/): served
+        // from the install root, never executing PHP (the alias is outside the
+        // webroot, so the DocumentRoot handler does not apply).
+        foreach ($appStatics as $static) {
+            $abs = $rawRoot . '/' . $static;
+            $out[] = '    Alias /' . $static . '/ "' . $abs . '/"';
+            $out[] = '    <Directory "' . $abs . '">';
+            $out[] = '        Options -Indexes -FollowSymLinks +SymLinksIfOwnerMatch';
+            $out[] = '        AllowOverride None';
+            $out[] = '        Require all granted';
+            $out[] = '    </Directory>';
+        }
+
+        $needsRewrite = $pageParam !== '' || $appRoutes !== [] || $appStatics !== [] || $appDenies !== [];
+        if ($needsRewrite) {
+            $out[] = '    RewriteEngine On';
+            // Sensitive install paths (credential stores) never serve.
+            foreach ($appDenies as $entry) {
+                if (str_ends_with($entry, '/')) {
+                    $pattern = '^/' . preg_quote(rtrim($entry, '/'), '#') . '/';
+                } else {
+                    $pattern = '^/' . preg_quote($entry, '#') . '$';
+                }
+                $out[] = '    RewriteRule ' . $pattern . ' - [F,L]';
+            }
+            // Static asset trees are files-only.
+            foreach ($appStatics as $static) {
+                $out[] = '    RewriteRule ^/' . preg_quote($static, '#') . '/.*\\.php$ - [R=404,L]';
+            }
+            // Extra front controllers under the webroot (EspoCRM api/portal).
+            foreach ($appRoutes as $prefix => $frontFile) {
+                $frontUri = '/' . ltrim((string) $frontFile, '/');
+                $frontCond = '    RewriteCond %{REQUEST_URI} !^' . preg_quote($frontUri, '#') . '(?:/|$)';
+                $out[] = $frontCond;
+                $out[] = '    RewriteRule ^/' . preg_quote((string) $prefix, '#') . '$ ' . $frontUri . ' [L,QSA]';
+                $out[] = $frontCond;
+                $out[] = '    RewriteRule ^/' . preg_quote((string) $prefix, '#') . '/(.*)$ ' . $frontUri . '/$1 [L,QSA]';
+            }
+        }
+
+        if ($pageParam !== '') {
+            // Query-arg router (WonderCMS page=): pretty paths become
+            // /<front>?<param>=<path> with the original query preserved.
+            $out[] = '    RewriteCond %{REQUEST_FILENAME} !-f';
+            $out[] = '    RewriteCond %{REQUEST_FILENAME} !-d';
+            $out[] = '    RewriteRule ^/?(.*)$ /' . $front . '?' . $pageParam . '=$1 [L,QSA]';
+        } else {
+            // Existing files are served as-is; anything else goes to the front
+            // controller (parity with nginx try_files /index.php?$query_string).
+            // RewriteCond -f is unreliable in the proxied vhost context, so use
+            // Apache's FallbackResource which has exactly these semantics.
+            $out[] = '    FallbackResource /' . $front;
+        }
 
         foreach ($this->phpDirBlocks($siteId, $docroot, $username) as $block) {
             $out[] = '';

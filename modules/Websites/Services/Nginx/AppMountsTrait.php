@@ -206,6 +206,66 @@ trait AppMountsTrait
     }
 
     /**
+     * Root-install app features for the non-nginx engine renderers
+     * (Apache/OpenLiteSpeed): webroot, static dirs, extra front-controller
+     * routes, query-arg router and sensitive-path denies. Returns null when
+     * no completed catalog app is installed at the docroot.
+     *
+     * @return array{slug:string,webroot:string,static:array<int,string>,routes:array<string,string>,page_param:string,front:string,deny_paths:array<int,string>}|null
+     */
+    public function rootAppForDocroot(int $accountId, string $docroot): ?array
+    {
+        $docroot = rtrim($docroot, '/');
+        if ($accountId <= 0 || $docroot === '') {
+            return null;
+        }
+        try {
+            $rows = app('db')->select(
+                "SELECT `application_slug` FROM `ai_installations`
+                  WHERE `account_id` = ? AND `status` = 'completed' AND `path` = ?",
+                [$accountId, $docroot]
+            );
+        } catch (\Throwable $e) {
+            return null;
+        }
+        if ($rows === []) {
+            return null;
+        }
+        $out = [
+            'slug' => '',
+            'webroot' => '',
+            'static' => [],
+            'routes' => [],
+            'page_param' => '',
+            'front' => 'index.php',
+            'deny_paths' => [],
+        ];
+        foreach ($rows as $row) {
+            $slug = (string) ($row['application_slug'] ?? '');
+            $webroot = $this->appWebroot($slug);
+            if ($webroot !== '' && preg_match('#^[A-Za-z0-9._-]+$#', $webroot) === 1) {
+                $out['slug'] = $slug;
+                $out['webroot'] = $webroot;
+                $out['static'] = $this->appWebrootStatic($slug);
+                $out['routes'] = $this->appWebrootRoutes($slug);
+                break;
+            }
+        }
+        foreach ($rows as $row) {
+            $slug = (string) ($row['application_slug'] ?? '');
+            $param = $this->appPageParam($slug);
+            $denies = $this->appDenyPaths($slug);
+            if ($param !== '' || $denies !== []) {
+                $out['page_param'] = $param;
+                $out['front'] = $this->appFrontController($slug);
+                $out['deny_paths'] = $denies;
+                break;
+            }
+        }
+        return $out;
+    }
+
+    /**
      * Framework webroot for a catalog app (manifest `webroot`), or '' when
      * the app serves from its install root. Best-effort: unknown slugs and
      * pre-migration tables return ''.
