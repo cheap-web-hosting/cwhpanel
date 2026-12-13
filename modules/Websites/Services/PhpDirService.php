@@ -125,6 +125,13 @@ class PhpDirService
         if ($account === null) {
             throw new \RuntimeException('Website has no account.');
         }
+        $engine = app(\Modules\Core\Services\WebServerService::class)->effectiveEngine($account);
+        if ($engine === 'openlitespeed') {
+            // OLS resolves the PHP handler per vhost (scriptHandler), not per
+            // path; a context handler is ignored for scripts, so a pin would
+            // silently do nothing. Refuse instead of pretending.
+            throw new \RuntimeException('Per-directory PHP overrides are not supported on OpenLiteSpeed. Switch the account to Nginx or Apache.');
+        }
         app(\Modules\Packages\Services\FeatureService::class)->requireForAccount($account, 'websites', $asAdmin);
         $dir = $this->normalizeDir($dir);
         $versionId = $this->normalizeVersion($version);

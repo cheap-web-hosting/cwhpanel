@@ -148,7 +148,7 @@ class ApacheConfigGenerator
         $out[] = '';
         $out[] = '    <Directory "' . $docroot . '">';
         $out[] = '        Options -Indexes -FollowSymLinks +SymLinksIfOwnerMatch';
-        $out[] = '        AllowOverride ' . ($htaccess ? 'FileInfo' : 'None');
+        $out[] = '        AllowOverride ' . ($htaccess ? 'FileInfo Options=Indexes' : 'None');
         $out[] = '        Require all granted';
         $out[] = '        DirectoryIndex index.php index.html index.htm';
         $out[] = '    </Directory>';

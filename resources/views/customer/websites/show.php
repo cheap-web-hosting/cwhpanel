@@ -102,6 +102,8 @@
   </div>
 <?php endif; ?>
 
+<?php $webEngine = $webEngine ?? 'nginx'; ?>
+<?php if ($webEngine === 'nginx'): ?>
 <h2 class="section-title"><?= e(t('website.custom_nginx')) ?></h2>
 <div class="panel" style="padding:16px">
   <form method="post" action="<?= e(url('panel/websites/' . $wid . '/nginx-custom')) ?>" class="form-stack">
@@ -117,6 +119,12 @@
   </form>
 </div>
 
+
+<?php else: ?>
+<div class="panel" style="padding:16px">
+  <p class="text-muted" style="margin:0"><?= e(tx('Custom nginx directives apply only to Nginx sites. This account uses another engine; use the Apache or OpenLiteSpeed directive panels below.')) ?></p>
+</div>
+<?php endif; ?>
 
 <h2 class="section-title"><?= e(tx('Apache custom directives')) ?></h2>
 <div class="panel" style="padding:16px">

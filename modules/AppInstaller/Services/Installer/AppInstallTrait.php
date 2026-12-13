@@ -480,6 +480,43 @@ trait AppInstallTrait
      * from the generator). Tolerant: a vhost failure must not fail an
      * otherwise complete install — it is logged for the admin instead.
      */
+    /**
+     * Apache's .htaccess sandbox (AllowOverride FileInfo Options=Indexes)
+     * rejects <IfModule> sections at parse time, 500ing apps that ship a
+     * WordPress-style file. Rename such files to .cwhdisabled; the engine's
+     * front controller and the directives editor cover routing.
+     */
+    private function neutralizeApacheHtaccess(?array $account, string $engine, string $docroot, int $installationId): void
+    {
+        if ($engine !== 'apache' || $account === null) {
+            return;
+        }
+        $doc = rtrim($docroot, '/');
+        $home = '/home/' . (string) ($account['username'] ?? '');
+        if ($doc === '' || !str_starts_with($doc, $home . '/')) {
+            return;
+        }
+        $rel = ltrim(substr($doc, strlen($home)), '/') . '/.htaccess';
+        try {
+            $read = app('provisioning')->execute('file.read', ['account' => (string) $account['username'], 'path' => $rel]);
+            $raw = (string) ($read['output'] ?? '');
+            $text = base64_decode($raw, true);
+            if ($text === false) {
+                $text = $raw;
+            }
+            if (($read['status'] ?? '') !== 'success' || stripos($text, 'ifmodule') === false) {
+                return;
+            }
+            app('provisioning')->execute('file.rename', [
+                'account' => (string) $account['username'],
+                'from' => $rel,
+                'to' => $rel . '.cwhdisabled',
+            ]);
+            $this->log($installationId, 'warning', 'Apache sandbox disabled .htaccess with <IfModule> (use the Apache directives editor).');
+        } catch (\Throwable $e) {
+        }
+    }
+
     private function refreshProxy(int $websiteId, int $installationId): void
     {
         try {
@@ -492,6 +529,11 @@ trait AppInstallTrait
             $account = $site !== null ? app('db')->selectOne('SELECT * FROM `accounts` WHERE `id` = ?', [(int) $site['account_id']]) : null;
             $iso = app(\Modules\Core\Services\NginxIsolationService::class);
             $host = $site !== null ? (string) ($site['label'] ?? '') : '';
+            $engine = $account !== null
+                ? app(\Modules\Core\Services\WebServerService::class)->effectiveEngine($account)
+                : 'nginx';
+
+            $this->neutralizeApacheHtaccess($account, (string) ($engine ?? 'nginx'), (string) ($site['document_root'] ?? ''), $installationId);
 
             $attempts = $hasApp ? 3 : 1;
             for ($i = 0; $i < $attempts; $i++) {
@@ -499,7 +541,7 @@ trait AppInstallTrait
                 $after = app('db')->selectOne('SELECT `nginx_config` FROM `websites` WHERE `id` = ?', [$websiteId]);
                 $storedOk = $after !== null && strpos((string) $after['nginx_config'], 'proxy_pass') !== false;
                 $diskOk = true;
-                if ($account !== null && $iso->isEnabled($account)) {
+                if ($engine === 'nginx' && $account !== null && $iso->isEnabled($account)) {
                     $disk = @file_get_contents('/home/' . $account['username'] . '/nginx/conf.d/' . $host . '.conf');
                     $diskOk = is_string($disk) && strpos($disk, 'proxy_pass') !== false;
                     if (!$storedOk || !$diskOk) {

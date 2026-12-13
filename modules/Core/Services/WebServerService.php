@@ -114,6 +114,13 @@ class WebServerService
         if ($engine === 'nginx') {
             return ['status' => 'success', 'output' => 'nginx engine uses the edge directly.'];
         }
+        // The nginx worker and the backend share the loopback port. A stale
+        // worker (engine toggle/test drift) must die before the backend starts,
+        // or the engine binds EADDRINUSE and crash-loops while sites 502.
+        try {
+            app('provisioning')->execute('nginx.worker.stop', ['account' => (string) $account['username']]);
+        } catch (\Throwable $e) {
+        }
         if ($engine === 'openlitespeed') {
             return $this->syncOpenLiteSpeed($account);
         }
@@ -280,6 +287,19 @@ class WebServerService
 
         $db = app('db');
         $id = (int) $account['id'];
+        if ($target === 'openlitespeed') {
+            $pins = (int) $db->scalar(
+                'SELECT COUNT(*) FROM `website_php_dirs` d JOIN `websites` w ON w.`id` = d.`website_id` WHERE w.`account_id` = ?',
+                [$id]
+            );
+            if ($pins > 0) {
+                return [
+                    'status' => 'error',
+                    'output' => 'OpenLiteSpeed does not support per-directory PHP overrides; remove the pinned directories or use Apache/Nginx.',
+                    'engine' => $previous,
+                ];
+            }
+        }
         $oldEngine = $account['web_engine'] ?? null;
         $oldPort = $account['web_port'] ?? null;
 

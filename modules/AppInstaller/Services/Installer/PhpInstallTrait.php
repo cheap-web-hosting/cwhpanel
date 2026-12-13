@@ -724,6 +724,8 @@ trait PhpInstallTrait
         // WonderCMS served with no rewrite and no denies).
         // Best-effort: a vhost failure must not fail an otherwise complete
         // install (the admin can re-save the website to retry).
+        $this->neutralizeApacheHtaccess($account, app(\Modules\Core\Services\WebServerService::class)->effectiveEngine($account), $docroot, $installationId);
+
         $needsRootRender = $directory === '' && (int) ($setupSite['id'] ?? 0) > 0
             && (!empty($manifest['webroot']) || !empty($manifest['page_param'])
                 || !empty($manifest['deny_paths']) || !empty($manifest['webroot_routes'])

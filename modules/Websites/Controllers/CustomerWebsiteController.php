@@ -88,6 +88,7 @@ class CustomerWebsiteController
             'ipEnabled' => $this->ipEnabled(),
             'sharedIp' => (string) env('PANEL_PUBLIC_IP', ''),
             'accountIpv6' => (string) ($account['ipv6_address'] ?? ''),
+            'webEngine' => $account !== null ? app(\Modules\Core\Services\WebServerService::class)->effectiveEngine($account) : 'nginx',
         ], 'layouts/customer');
 
         return new Response((string)$content);

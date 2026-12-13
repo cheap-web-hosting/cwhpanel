@@ -367,7 +367,7 @@ allow cwhpanel_agent_t semanage_store_t:file { create getattr map open read rena
 allow cwhpanel_agent_t load_policy_exec_t:file { execute execute_no_trans getattr open read map };
 allow cwhpanel_agent_t semanage_read_lock_t:file { open read write getattr lock };
 allow cwhpanel_agent_t semanage_trans_lock_t:file { open read write getattr lock };
-allow cwhpanel_agent_t rpm_log_t:file { open read write append getattr };
+allow cwhpanel_agent_t rpm_log_t:file { open read write append getattr rename };
 allow cwhpanel_agent_t modules_object_t:dir { search read getattr open };
 allow cwhpanel_agent_t sysfs_t:dir { search read getattr open };
 # dnf must reach its repos (http/https) and resolve names (dns) — the CVE watch
@@ -678,3 +678,18 @@ dontaudit cwhpanel_agent_t self:netlink_tcpdiag_socket create;
 
 allow cwhpanel_agent_t httpd_modules_t:dir { open read getattr search };
 allow cwhpanel_agent_t httpd_modules_t:file { open read getattr map execute };
+
+# dnf probes (net-snmp / krb5 libraries) and log cleanup. Expected; suppress.
+dontaudit cwhpanel_agent_t var_log_t:file unlink;
+optional_policy(`
+    gen_require(`
+        type krb5_conf_t;
+    ')
+    dontaudit cwhpanel_agent_t krb5_conf_t:file getattr;
+')
+optional_policy(`
+    gen_require(`
+        type snmpd_var_lib_t;
+    ')
+    dontaudit cwhpanel_agent_t snmpd_var_lib_t:dir { getattr search };
+')

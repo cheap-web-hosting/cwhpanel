@@ -208,6 +208,9 @@ class NginxIsolationService
             throw new \RuntimeException('Website has no account or domain.');
         }
 
+        if ((new WebServerService())->effectiveEngine($account) !== 'nginx') {
+            throw new \RuntimeException('Custom nginx directives only apply to Nginx sites. Use the Apache or OpenLiteSpeed directives editor for this account.');
+        }
         $snippet = trim($snippet);
         if (strlen($snippet) > 8192) {
             throw new \RuntimeException('Custom directives exceed 8 KB.');
@@ -377,17 +380,29 @@ class NginxIsolationService
             }
             $privacy = $engine === 'nginx' ? '' : $this->frontDoorPrivacy($website, $account, $port);
 
+            $tls = $this->frontDoorTls($name, $website);
+            // App processes (Node/Python/binaries) are proxied by the nginx
+            // edge. Backend-engine sites have no worker vhost to carry those
+            // locations, so the front door serves them directly.
+            $edgeRootProxy = null;
+            $edgeAppBlocks = '';
+            if ($engine !== 'nginx') {
+                [$edgeRootProxy, $edgeAppBlocks] = $this->frontDoorApps($website, $account);
+            }
             $frontDoor = $this->frontDoorBlock(
                 $name,
                 $port,
                 $this->isWafEnabled($website) && is_file('/etc/modsecurity/' . $name . '.conf'),
-                !empty($website['maintenance_mode']) || !empty($website['suspended_bandwidth']),
+                !empty($website['maintenance_mode']) || !empty($website['suspended_bandwidth']) || !empty($website['suspended_account']),
                 $this->rateLimitFor($website, $account),
-                $this->frontDoorTls($name, $website),
+                $tls,
                 $this->frontDoorIps($website, $account),
                 $this->connLimitFor($website, $account),
                 $this->ipDeniesFor((int) ($website['id'] ?? 0)),
-                $privacy
+                $privacy,
+                $tls !== null && !empty($website['force_https']),
+                $edgeRootProxy,
+                $edgeAppBlocks
             );
             try {
                 app('provisioning')->execute('nginx.logs.touch', ['name' => $name]);
@@ -397,6 +412,7 @@ class NginxIsolationService
             $frontArgs = [
                 'name' => $name,
                 'contents' => $frontDoor,
+                'account' => (string) $account['username'],
             ];
             if ($deferReload) {
                 $frontArgs['defer_reload'] = '1';
@@ -803,7 +819,69 @@ class NginxIsolationService
         return $blocks;
     }
 
-    private function frontDoorBlock(string $name, int $port, bool $wafEnabled, bool $maintenance = false, ?array $rateLimit = null, ?array $tls = null, ?array $ips = null, ?array $connLimit = null, array $denies = [], string $authBlocks = ''): string
+    /**
+     * Proxied app locations for the edge: root mounts replace the backend
+     * proxy; subdir mounts are prefix-stripped. Mirrors AppProxyTrait for
+     * accounts whose engine has no worker vhost.
+     *
+     * @return array{0:?string,1:string}
+     */
+    private function frontDoorApps(array $website, array $account): array
+    {
+        $websiteId = (int) ($website['id'] ?? 0);
+        if ($websiteId <= 0) {
+            return [null, ''];
+        }
+        try {
+            $apps = app('db')->select(
+                'SELECT `name`, `port`, `base_path` FROM `applications` WHERE `website_id` = ? AND `port` IS NOT NULL ORDER BY `base_path`',
+                [$websiteId]
+            );
+        } catch (\Throwable $e) {
+            return [null, ''];
+        }
+        if ($apps === []) {
+            return [null, ''];
+        }
+        try {
+            $proxyHost = app(\Modules\Network\Services\AppNetnsService::class)->proxyHost((int) ($account['id'] ?? 0));
+        } catch (\Throwable $e) {
+            $proxyHost = '127.0.0.1';
+        }
+        $root = null;
+        $blocks = '';
+        foreach ($apps as $row) {
+            $port = (int) ($row['port'] ?? 0);
+            if ($port < 1024 || $port > 65535) {
+                continue;
+            }
+            $base = '/' . trim((string) ($row['base_path'] ?? '/'), '/');
+            if ($base !== '/' && (str_contains($base, '..') || preg_match('#^/[A-Za-z0-9._/-]+$#', $base) !== 1)) {
+                continue;
+            }
+            $name = preg_replace('/[^a-z0-9_-]/i', '', (string) ($row['name'] ?? 'app')) ?: 'app';
+            $prefix = $base === '/' ? '/' : rtrim($base, '/') . '/';
+            $proxy = "\n    # App: {$name} (edge proxy to {$proxyHost}:{$port})\n"
+                . ($prefix === '/' ? "    location / {\n" : "    location ^~ {$prefix} {\n")
+                . "        proxy_pass http://{$proxyHost}:{$port}/;\n"
+                . "        proxy_http_version 1.1;\n"
+                . "        proxy_set_header Host \$host;\n"
+                . "        proxy_set_header X-Real-IP \$remote_addr;\n"
+                . "        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;\n"
+                . "        proxy_set_header X-Forwarded-Proto \$scheme;\n"
+                . "        proxy_set_header Upgrade \$http_upgrade;\n"
+                . "        proxy_set_header Connection \"upgrade\";\n"
+                . "    }\n";
+            if ($prefix === '/') {
+                $root = $proxy;
+            } else {
+                $blocks .= $proxy;
+            }
+        }
+        return [$root, $blocks];
+    }
+
+    private function frontDoorBlock(string $name, int $port, bool $wafEnabled, bool $maintenance = false, ?array $rateLimit = null, ?array $tls = null, ?array $ips = null, ?array $connLimit = null, array $denies = [], string $authBlocks = '', bool $forceHttps = false, ?string $rootProxy = null, string $appBlocks = ''): string
     {
         $name = strtolower(trim($name));
 
@@ -849,18 +927,46 @@ class NginxIsolationService
             ? "    # Bot shield (concurrent connections)\n    limit_conn {$connLimit['zone']} {$connLimit['cap']};\n    limit_conn_status 429;\n"
             : '';
 
-        $location = $maintenance
-            ? "    location / {\n        add_header Retry-After 3600 always;\n        return 503;\n    }\n"
-            : $authBlocks . <<<NGINX
-                location / {
+        if ($rootProxy !== null && $rootProxy !== '') {
+            $proxy = $rootProxy;
+        } else {
+            $proxy = <<<NGINX
+                    location / {
+                        proxy_pass http://127.0.0.1:{$port};
+                        proxy_set_header Host \$host;
+                        proxy_set_header X-Real-IP \$remote_addr;
+                        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+                        proxy_set_header X-Forwarded-Proto \$scheme;
+                    }
+
+                NGINX;
+        }
+        if ($appBlocks !== '') {
+            $proxy = $appBlocks . $proxy;
+        }
+        $plain503 = "    location / {\n        add_header Retry-After 3600 always;\n        return 503;\n    }\n";
+        $location = $maintenance ? $plain503 : $proxy;
+        if ($maintenance) {
+            $httpLocation = $plain503;
+        } elseif ($forceHttps) {
+            // Per-site force HTTPS at the edge (backend-engine accounts have
+            // no worker vhost to carry it). ACME stays on cleartext.
+            $httpLocation = $authBlocks . <<<NGINX
+                location ^~ /.well-known/acme-challenge/ {
                     proxy_pass http://127.0.0.1:{$port};
                     proxy_set_header Host \$host;
                     proxy_set_header X-Real-IP \$remote_addr;
                     proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
                     proxy_set_header X-Forwarded-Proto \$scheme;
                 }
+                location / {
+                    return 301 https://\$host\$request_uri;
+                }
 
             NGINX;
+        } else {
+            $httpLocation = $authBlocks . $proxy;
+        }
 
         $plain = <<<NGINX
 server {
@@ -871,7 +977,7 @@ server {
     access_log /var/log/nginx/{$name}.access.log;
     error_log  /var/log/nginx/{$name}.error.log;
 
-{$waf}{$rl}{$conn}{$denyBlock}{$location}}
+{$waf}{$rl}{$conn}{$denyBlock}{$httpLocation}}
 
 NGINX;
 
