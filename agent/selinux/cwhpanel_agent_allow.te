@@ -693,3 +693,16 @@ optional_policy(`
     ')
     dontaudit cwhpanel_agent_t snmpd_var_lib_t:dir { getattr search };
 ')
+
+# NSS fallthrough on hosts that ship/config SSSD (AlmaLinux provider images):
+# getpwnam probes /var/lib/sss and may try the daemon. The panel uses local
+# users only; keep the lookups failing silently instead of spamming the audit
+# log (~2.4k denials/day on affected hosts).
+optional_policy(`
+    gen_require(`
+        type sssd_var_lib_t;
+        type sssd_exec_t;
+    ')
+    dontaudit cwhpanel_agent_t sssd_var_lib_t:dir search;
+    dontaudit cwhpanel_agent_t sssd_exec_t:file execute;
+')

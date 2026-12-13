@@ -702,15 +702,6 @@ else
 fi
 step "provisioning enabled (PROVISIONING_ENABLED=true)"
 
-# Side-by-side app runtimes (best effort): the panel offers Node 20/22 per app
-# and a fresh box only ships the primary 26 runtime. Without them every Node
-# app that selects 20/22 fails "runtime is not installed" until an admin visits
-# Admin → Runtimes.
-if [ -S /run/cwhpanel/agent.sock ] && [ -f "$LIVE_DIR/scripts/install-app-runtimes.php" ]; then
-    ( cd "$LIVE_DIR" && php scripts/install-app-runtimes.php ) 2>&1 | while IFS= read -r l; do step "$l"; done \
-        || warn "some app runtimes could not be installed (Admin → Runtimes retries)"
-fi
-
 
 # Let's Encrypt must be PRODUCTION on a real install: the example env defaults
 # to staging (safe for dev), which yields an untrusted certificate and browsers
@@ -857,6 +848,16 @@ chmod 600 "$here/.env"
 # the empty live value — a fresh install shipped with no usable admin password.
 ( cd "$LIVE_DIR" && php scripts/install.php )
 step "schema migrated + seeded"
+
+# Side-by-side app runtimes (best effort): the panel offers Node 20/22 per app
+# and a fresh box only ships the primary 26 runtime. Without them every Node
+# app that selects 20/22 fails "runtime is not installed" until an admin visits
+# Admin → Runtimes.
+if [ -S /run/cwhpanel/agent.sock ] && [ -f "$LIVE_DIR/scripts/install-app-runtimes.php" ]; then
+    ( cd "$LIVE_DIR" && php scripts/install-app-runtimes.php ) 2>&1 | while IFS= read -r l; do step "$l"; done \
+        || warn "some app runtimes could not be installed (Admin → Runtimes retries)"
+fi
+
 
 # Mail virtual-user config needs BOTH the migrated DB and the running agent;
 # the earlier step only marks the intent. Run it here (idempotent) so a fresh

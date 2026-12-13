@@ -97,6 +97,7 @@ class Module extends \App\Foundation\Module\Module
             \Modules\Packages\Migrations\AddResourceLimitsToPackages::class,
             \Modules\Packages\Migrations\MakePhpLimitsSigned::class,
             \Modules\Packages\Migrations\MakeCountLimitsNullable::class,
+            \Modules\Packages\Migrations\AddPhpPooledToPackages::class,
         ];
     }
 }
