@@ -702,6 +702,19 @@ else
 fi
 step "provisioning enabled (PROVISIONING_ENABLED=true)"
 
+# Edition marker: the release channel, the updater guard and the conversion
+# tooling key off this value. Always forced to this tree's edition.
+for _envfile in "$here/.env" "${LIVE_DIR:-/opt/cwhpanel}/.env"; do
+    if [ -f "$_envfile" ]; then
+        if grep -qE '^APP_EDITION=' "$_envfile"; then
+            sed -i "s#^APP_EDITION=.*#APP_EDITION=free#" "$_envfile"
+        else
+            echo "APP_EDITION=free" >> "$_envfile"
+        fi
+    fi
+done
+step "edition marker (APP_EDITION=free)"
+
 
 # Let's Encrypt must be PRODUCTION on a real install: the example env defaults
 # to staging (safe for dev), which yields an untrusted certificate and browsers

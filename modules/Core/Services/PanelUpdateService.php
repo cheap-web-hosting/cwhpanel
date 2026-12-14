@@ -60,6 +60,40 @@ class PanelUpdateService
     }
 
     /**
+     * This panel's edition (free|pro). A release artifact must match it: the
+     * editions differ in schema, modules and host components, so a cross-
+     * edition update would half-apply. Edition changes go through the
+     * conversion tooling (upgrade-from-free / downgrade-from-pro).
+     */
+    public function edition(): string
+    {
+        $e = strtolower(trim((string) env('APP_EDITION', 'free')));
+        return $e === 'free' ? 'free' : 'pro';
+    }
+
+    /** Whether a release artifact's edition may be applied by this panel. */
+    public static function artifactEditionAllowed(?string $manifestEdition, string $panelEdition): bool
+    {
+        $m = strtolower(trim((string) $manifestEdition));
+        if ($m === '') {
+            return true; // legacy artifacts predate the edition field
+        }
+        return $m === strtolower(trim($panelEdition));
+    }
+
+    /** BUILD-MANIFEST.json inside a runtime tarball (bundle/ prefix). */
+    public static function archiveManifest(string $archive): ?array
+    {
+        $cmd = 'tar -xOzf ' . escapeshellarg($archive) . ' bundle/BUILD-MANIFEST.json 2>/dev/null';
+        exec($cmd, $lines, $rc);
+        if ($rc !== 0 || $lines === []) {
+            return null;
+        }
+        $decoded = json_decode(implode("\n", $lines), true);
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
      * Latest released version from the GitHub releases API (newest semver
      * tag). Falls back to the tags API when no formal Release has been
      * published (a bare git tag is the version-control baseline). Returns
@@ -273,6 +307,18 @@ class PanelUpdateService
         $actual = hash_file('sha256', $base . '.tar.gz');
         if ($actual === false || strtolower($actual) !== strtolower($m[1])) {
             throw new \RuntimeException('Post-verify digest mismatch for v' . $version);
+        }
+
+        // Edition guard: a free panel must never apply a pro artifact (or
+        // vice versa) — schema, modules and host components differ. Edition
+        // changes use the conversion tooling, not the updater.
+        $manifest = self::archiveManifest($base . '.tar.gz');
+        $manifestEdition = is_array($manifest) ? (string) ($manifest['edition'] ?? '') : '';
+        if (!self::artifactEditionAllowed($manifestEdition, $this->edition())) {
+            throw new \RuntimeException(
+                "Release v{$version} is the {$manifestEdition} edition but this panel is {$this->edition()}. "
+                . 'Cross-edition updates are not supported; use the edition conversion tooling.'
+            );
         }
 
         return [$base . '.tar.gz', strtolower($m[1])];

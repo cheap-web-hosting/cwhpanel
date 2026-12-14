@@ -8,6 +8,9 @@ $agentError = $agentError ?? null;
   <div class="flash flash-error" role="alert"><?= e($agentError) ?></div>
 <?php endif; ?>
 
+<?php $panelEdition = strtolower(trim((string) env('APP_EDITION', 'free'))); ?>
+<p class="text-muted" style="margin:0 0 12px"><?= e(tx('Edition')) ?>: <strong><?= e($panelEdition === 'free' ? tx('Free') : tx('Pro')) ?></strong></p>
+
 <?php $panelManagerBlocked = $panelManagerBlocked ?? false; ?>
 <?php if ($panelManagerBlocked): ?>
   <div class="alert alert-warning" role="alert">

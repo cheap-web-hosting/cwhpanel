@@ -1,7 +1,8 @@
 {
-  "tag": "v1.1.94",
-  "commit": "452d0ad5e93ebc544e14b5de8be37574ffdd37a3",
-  "version": "1.1.94",
+  "tag": "v1.1.95",
+  "commit": "9c0b7aee3c1fba77bc8a702d0b6599e3ab6c371c",
+  "version": "1.1.95",
+  "edition": "free",
   "agent_sha256": "3238399c646fadb5689a3a6d91eef6607568dd9bad2be97bbbc314749904f4b4",
   "selinux_modules_sha256": "ae0ae9ed4d73e286e93918b3774de73da05f397695fbdad0eee9c2db96c3a6b3",
   "dependency_audit": {
@@ -10,6 +11,6 @@
     "result": "pass"
   },
   "sbom": "BUILD-SBOM.cdx.json",
-  "built_at": "2026-12-13T04:21:53Z",
+  "built_at": "2026-12-14T03:43:56Z",
   "builder_host": "jarvis.myownhost.ovh"
 }
