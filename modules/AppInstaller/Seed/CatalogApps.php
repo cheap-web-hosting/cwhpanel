@@ -211,10 +211,15 @@ hashed_password: '{pass_hash}'
                 'website' => 'https://www.drupal.org', 'license' => 'GPL-2.0', 'vendor' => 'Drupal Association',
                 'manifest' => [
                     'type' => 'php-mysql',
-                    'requirements' => ['php_min' => '8.3', 'db_min' => '10.6', 'extensions' => ['gd', 'curl', 'mbstring', 'xml', 'zip', 'json', 'openssl', 'intl', 'pdo_mysql']],
+                    // Current Drupal (11/12) requires PHP 8.5+; the scratch/site
+                    // runner promotes the site to an installed 8.5 PHP when needed.
+                    'requirements' => ['php_min' => '8.5', 'db_min' => '10.6', 'extensions' => ['gd', 'curl', 'mbstring', 'xml', 'zip', 'json', 'openssl', 'intl', 'pdo_mysql']],
                     'database' => ['required' => true, 'prefix' => ''],
                     'download' => ['url' => 'https://www.drupal.org/download-latest/tar.gz', 'sha256' => '', 'format' => 'tar', 'strip_root' => true],
                     'config' => ['template' => 'drupal'],
+                    // drupal.org/download-latest/tar.gz is the Composer project layout:
+                    // the front controller lives in web/ and vendor/ sits beside it.
+                    'webroot' => 'web',
                     'admin' => ['path' => 'user/login'],
                     'post_install' => 'Installed automatically with the admin account you entered — log in at /user/login.',
                     'update_check' => ['type' => 'github', 'repo' => 'drupal/drupal'],

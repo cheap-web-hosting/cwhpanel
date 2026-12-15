@@ -433,6 +433,7 @@ trait PhpInstallTrait
                         $r = app('provisioning')->execute('installer.drupal.install', [
                             'account' => $username,
                             'dest' => $destRel,
+                            'php_version' => $sitePhpId,
                             'db_host' => (string) env('DB_HOST', '127.0.0.1'),
                             'db_name' => $dbName,
                             'db_user' => $dbUser,

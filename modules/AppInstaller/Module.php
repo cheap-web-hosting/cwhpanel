@@ -109,6 +109,7 @@ class Module extends \App\Foundation\Module\Module {
             \Modules\AppInstaller\Migrations\UpdateBatch46Forge::class,
             \Modules\AppInstaller\Migrations\UpdateBatch47Freshrss::class,
             \Modules\AppInstaller\Migrations\UpdateFreshRssManifest::class,
+            \Modules\AppInstaller\Migrations\UpdateDrupalManifest::class,
             \Modules\AppInstaller\Migrations\UpdateWonderCmsSetup::class,
             \Modules\AppInstaller\Migrations\UpdateOpencartLycheeManifests::class,
             \Modules\AppInstaller\Migrations\UpdateBatch48AutoSetup::class,

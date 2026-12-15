@@ -102,6 +102,7 @@ class Module extends \App\Foundation\Module\Module
             \Modules\Accounts\Migrations\AddIpv6ToAccounts::class,
             \Modules\Accounts\Migrations\AddWebBackend::class,
             \Modules\Accounts\Migrations\DropMcsForPooledAccounts::class,
+            \Modules\Accounts\Migrations\RepairPooledPoolAcl::class,
         ];
     }
 }

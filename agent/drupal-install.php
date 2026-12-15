@@ -33,7 +33,15 @@ if ($dest === '' || str_contains($dest, "\0") || str_contains($dest, "\n")) {
     fail(1, 'missing install path');
 }
 $dest = rtrim($dest, '/');
-if (!is_dir($dest) || !is_file($dest . '/core/includes/install.core.inc')) {
+// Two distribution layouts: legacy (front controller at the install root) and
+// the current drupal.org/download-latest tar.gz, which is the Composer project
+// layout with the app under web/ and vendor/ beside it.
+$root = $dest;
+if (!is_file($dest . '/core/includes/install.core.inc')
+    && is_file($dest . '/web/core/includes/install.core.inc')) {
+    $root = $dest . '/web';
+}
+if (!is_dir($root) || !is_file($root . '/core/includes/install.core.inc')) {
     fail(1, 'not a Drupal tree');
 }
 
@@ -71,7 +79,7 @@ if ($title === '' || strlen($title) > 200) {
     $title = 'Drupal';
 }
 
-$settings = $dest . '/sites/default/settings.php';
+$settings = $root . '/sites/default/settings.php';
 if (is_file($settings)) {
     // The installer writes $databases['default']['default']; the stock
     // default.settings.php only has an empty $databases = [].
@@ -83,25 +91,26 @@ if (is_file($settings)) {
 }
 
 if (!defined('DRUPAL_ROOT')) {
-    define('DRUPAL_ROOT', $dest);
+    define('DRUPAL_ROOT', $root);
 }
-chdir($dest);
+chdir($root);
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE & ~E_WARNING);
 
-if (!is_dir($dest . '/sites/default/files')) {
-    @mkdir($dest . '/sites/default/files', 0755, true);
+if (!is_dir($root . '/sites/default/files')) {
+    @mkdir($root . '/sites/default/files', 0755, true);
 }
 // Drupal's installer refuses to run unless settings.php exists (dr copies
 // default.settings.php first; we mirror that).
 if (!is_file($settings)) {
-    if (!@copy($dest . '/sites/default/default.settings.php', $settings)) {
+    if (!@copy($root . '/sites/default/default.settings.php', $settings)) {
         fail(2, 'could not create sites/default/settings.php');
     }
 }
 
 try {
-    $classLoader = require $dest . '/autoload.php';
-    require_once $dest . '/core/includes/install.core.inc';
+    $autoload = is_file($root . '/autoload.php') ? $root . '/autoload.php' : $dest . '/vendor/autoload.php';
+    $classLoader = require $autoload;
+    require_once $root . '/core/includes/install.core.inc';
 } catch (Throwable $e) {
     fail(2, 'drupal bootstrap failed: ' . $e->getMessage());
 }

@@ -222,20 +222,65 @@ class SecurityController {
         return Response::redirect('/admin/security/firewall');
     }
 
-    /** Gather live firewall state (open ports, services, rich rules) from firewalld. */
+    /**
+     * Parse `ufw status` into the firewalld-shaped lists the page renders.
+     * Wide ALLOW rules become port/proto tokens (80/tcp); source-scoped or
+     * non-ALLOW rules become readable rich-rule strings.
+     * @return array{ports:array<int,string>,rich:array<int,string>}
+     */
+    private function parseUfwStatus(string $output): array {
+        $ports = []; $rich = [];
+        foreach (preg_split('/\r?\n/', $output) ?: [] as $line) {
+            $line = trim($line);
+            if ($line === '' || preg_match('/^(Status:|To\s+Action\s+From|--)/', $line)) { continue; }
+            if (!preg_match('/^(.+?)\s+(ALLOW|DENY|REJECT|LIMIT)\s+(.+)$/', $line, $m)) { continue; }
+            $to = trim(preg_replace('/\s*\(v6\)$/', '', trim($m[1])) ?? '');
+            $action = $m[2];
+            $from = trim(preg_replace('/\s*\(v6\)$/', '', trim($m[3])) ?? '');
+            if ($action === 'ALLOW' && $from === 'Anywhere') {
+                if (preg_match_all('/(\d+(?:,\d+)*)\/(tcp|udp)/', $to, $mm, PREG_SET_ORDER)) {
+                    foreach ($mm as $hit) {
+                        foreach (explode(',', $hit[1]) as $port) {
+                            $tok = $port . '/' . $hit[2];
+                            if (!in_array($tok, $ports, true)) { $ports[] = $tok; }
+                        }
+                    }
+                }
+                continue;
+            }
+            $desc = $action . ' ' . $to . ($from !== '' && $from !== 'Anywhere' ? ' from ' . $from : '');
+            if (!in_array($desc, $rich, true)) { $rich[] = $desc; }
+        }
+        return ['ports' => $ports, 'rich' => $rich];
+    }
+
+    /** Gather live firewall state (open ports, services, rich rules) from firewalld/ufw. */
     private function firewallState(): array {
         $ports = []; $services = []; $rich = []; $errors = [];
+        $isUfw = \App\Foundation\Platform\Platform::firewall() === 'ufw';
         try {
             $r = app('provisioning')->execute('firewall.ports.list', []);
-            foreach (preg_split('/\s+/', trim((string)($r['output'] ?? ''))) as $p) { if ($p !== '') $ports[] = $p; }
+            $out = (string)($r['output'] ?? '');
+            if ($isUfw) {
+                $ports = $this->parseUfwStatus($out)['ports'];
+            } else {
+                foreach (preg_split('/\s+/', trim($out)) as $p) { if ($p !== '') $ports[] = $p; }
+            }
         } catch (\Throwable $e) { $errors[] = 'ports: ' . $e->getMessage(); }
         try {
-            $r = app('provisioning')->execute('firewall.services.list', []);
-            foreach (preg_split('/\s+/', trim((string)($r['output'] ?? ''))) as $s) { if ($s !== '') $services[] = $s; }
+            if (!$isUfw) {
+                $r = app('provisioning')->execute('firewall.services.list', []);
+                foreach (preg_split('/\s+/', trim((string)($r['output'] ?? ''))) as $s) { if ($s !== '') $services[] = $s; }
+            }
         } catch (\Throwable $e) { $errors[] = 'services: ' . $e->getMessage(); }
         try {
             $r = app('provisioning')->execute('firewall.rich.list', []);
-            foreach (explode("\n", trim((string)($r['output'] ?? ''))) as $line) { if ($line !== '') $rich[] = $line; }
+            $out = (string)($r['output'] ?? '');
+            if ($isUfw) {
+                $rich = $this->parseUfwStatus($out)['rich'];
+            } else {
+                foreach (explode("\n", trim($out)) as $line) { if ($line !== '') $rich[] = $line; }
+            }
         } catch (\Throwable $e) { $errors[] = 'rules: ' . $e->getMessage(); }
         return ['ports'=>$ports, 'services'=>$services, 'rich'=>$rich, 'error'=>implode('; ', $errors)];
     }

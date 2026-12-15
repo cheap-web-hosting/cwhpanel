@@ -536,12 +536,13 @@ allow httpd_t cwhpanel_jail_t:dir { search getattr open read };
 # This host overlays /sys with a mock tree (mock_var_lib_t) — allow mounting it
 # into the per-account namespace too.
 allow cwhpanel_agent_t mock_var_lib_t:dir mounton;
-# Disk usage (`du`) traverses the whole account home, including dot-dirs
-# created by app runtimes (cache_home_t/data_home_t/config_home_t) and spamd
-# [free] removed (spamassassin policy type absent): (spamc_home_t) — grant read traversal over the home-derived types.
-# [free] removed (spamassassin policy type absent): allow cwhpanel_agent_t { user_home_t cache_home_t data_home_t config_home_t spamc_home_t }:dir { search read open getattr };
-# [free] removed (spamassassin policy type absent): allow cwhpanel_agent_t { user_home_t cache_home_t data_home_t config_home_t spamc_home_t }:file { read getattr open };
-# [free] removed (spamassassin policy type absent): allow cwhpanel_agent_t { user_home_t cache_home_t data_home_t config_home_t spamc_home_t }:lnk_file { read getattr };
+# Backups (`tar`) and disk usage (`du`) traverse the whole account home,
+# including dot-dirs created by app runtimes (cache_home_t/data_home_t/
+# config_home_t) — grant read traversal over the home-derived types.
+# (spamc_home_t is paid-only and omitted in the free edition.)
+allow cwhpanel_agent_t { user_home_t cache_home_t data_home_t config_home_t }:dir { search read open getattr };
+allow cwhpanel_agent_t { user_home_t cache_home_t data_home_t config_home_t }:file { read getattr open };
+allow cwhpanel_agent_t { user_home_t cache_home_t data_home_t config_home_t }:lnk_file { read getattr };
 # pdnsutil reads /etc/pdns/pdns.conf to find the gmysql backend (DNS ops).
 allow cwhpanel_agent_t pdns_conf_t:dir { search read open getattr };
 allow cwhpanel_agent_t pdns_conf_t:file { read getattr open };
