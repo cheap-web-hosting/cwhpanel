@@ -291,6 +291,40 @@ class NginxIsolationService
         );
 
         $written = [];
+        // Parked domains intentionally have NO website row, so derive their
+        // routing from the domains table here: aliases are added to the main
+        // site's worker server_name and get a front-door proxy block; redirect
+        // parked domains get a front-door 301 (no worker involvement).
+        $parkedDomains = [];
+        $mainSite = null;
+        $aliasNames = [];
+        try {
+            $parkedDomains = app('db')->select(
+                "SELECT * FROM `domains` WHERE `account_id` = ? AND `type` = 'parked' AND `status` = 'active' ORDER BY `name`",
+                [(int) $account['id']]
+            );
+        } catch (\Throwable $e) {
+            $parkedDomains = [];
+        }
+        if ($parkedDomains !== []) {
+            $mainName = '';
+            try {
+                $mainName = (string) (app('db')->scalar(
+                    "SELECT `name` FROM `domains` WHERE `account_id` = ? AND `type` = 'main' AND `status` = 'active' ORDER BY `id` LIMIT 1",
+                    [(int) $account['id']]
+                ) ?? '');
+            } catch (\Throwable $e) {
+            }
+            foreach ($websites as $w) {
+                if ($mainName !== '' && (string) ($w['label'] ?? '') === $mainName) { $mainSite = $w; break; }
+            }
+            if ($mainSite === null) { $mainSite = $websites[0]; }
+            foreach ($parkedDomains as $pd) {
+                if (trim((string) ($pd['redirect_url'] ?? '')) === '') {
+                    $aliasNames[] = strtolower((string) $pd['name']);
+                }
+            }
+        }
         // Self-heal zone drift: if any site here is rate-limited, make sure
         // the shared zone file defines its zone before the front-door blocks
         // referencing it are tested. Best-effort — a real failure still
@@ -357,6 +391,15 @@ class NginxIsolationService
             // chowns to the account). An account-writable conf.d let a
             // compromised account inject arbitrary nginx config and reload the
             // worker, bypassing every panel-side validation.
+            if ($mainSite !== null && $aliasNames !== []
+                && (int) ($website['id'] ?? 0) === (int) ($mainSite['id'] ?? -1)
+            ) {
+                $extra = '';
+                foreach ($aliasNames as $alias) {
+                    $extra .= ' ' . $alias . ' www.' . $alias;
+                }
+                $perAccount = preg_replace('/^(\s*server_name\s+)([^;]+);/m', '$1$2' . $extra . ';', $perAccount, 1) ?? $perAccount;
+            }
             app('provisioning')->execute('nginx.worker.vhost.write', [
                 'account' => $account['username'],
                 'name' => $name,
@@ -418,6 +461,60 @@ class NginxIsolationService
                 $frontArgs['defer_reload'] = '1';
             }
             app('provisioning')->execute('nginx.vhost.write', $frontArgs);
+        }
+
+        // Parked domains: front-door routing for the aliases/redirects derived
+        // above. Aliases proxy to the account edge port like the main site;
+        // redirects answer 301 directly (no worker hop).
+        if ($mainSite !== null && $parkedDomains !== []) {
+            foreach ($parkedDomains as $pd) {
+                $pname = strtolower(trim((string) ($pd['name'] ?? '')));
+                if ($pname === '' || isset($written[$pname])) { continue; }
+                $written[$pname] = true;
+                try {
+                    $redirect = trim((string) ($pd['redirect_url'] ?? ''));
+                    $tls = $this->frontDoorTls($pname, $mainSite);
+                    if ($redirect !== '') {
+                        $target = preg_replace('/[^A-Za-z0-9:\/\.\-]/', '', $redirect);
+                        $frontDoor = "server {\n    listen 80;\n    listen [::]:80;\n    server_name {$pname} www.{$pname};\n    return 301 {$target}\$request_uri;\n}\n";
+                        if ($tls !== null) {
+                            $frontDoor .= "\nserver {\n    listen 443 ssl;\n    listen [::]:443 ssl;\n    http2 on;\n    server_name {$pname} www.{$pname};\n    ssl_certificate {$tls['cert']};\n    ssl_certificate_key {$tls['key']};\n    return 301 {$target}\$request_uri;\n}\n";
+                        }
+                        try {
+                            app('provisioning')->execute('file.delete', [
+                                'account' => $account['username'],
+                                'path' => 'nginx/conf.d/' . $pname . '.conf',
+                            ]);
+                        } catch (\Throwable $e) {
+                        }
+                    } else {
+                        $maintenance = !empty($mainSite['maintenance_mode'])
+                            || !empty($mainSite['suspended_bandwidth']) || !empty($mainSite['suspended_account']);
+                        $frontDoor = $this->frontDoorBlock(
+                            $pname,
+                            $port,
+                            false,
+                            $maintenance,
+                            $this->rateLimitFor($mainSite, $account),
+                            $tls,
+                            $this->frontDoorIps($mainSite, $account),
+                            $this->connLimitFor($mainSite, $account),
+                            $this->ipDeniesFor((int) ($mainSite['id'] ?? 0)),
+                            '',
+                            $tls !== null && !empty($mainSite['force_https'])
+                        );
+                    }
+                    try {
+                        app('provisioning')->execute('nginx.logs.touch', ['name' => $pname]);
+                    } catch (\Throwable $e) {
+                    }
+                    $parkArgs = ['name' => $pname, 'contents' => $frontDoor, 'account' => (string) $account['username']];
+                    if ($deferReload) { $parkArgs['defer_reload'] = '1'; }
+                    app('provisioning')->execute('nginx.vhost.write', $parkArgs);
+                } catch (\Throwable $e) {
+                    app('logger')->warning('Parked domain front-door failed for ' . $pname . ': ' . $e->getMessage());
+                }
+            }
         }
     }
 

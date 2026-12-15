@@ -158,9 +158,48 @@ class FtpService
         return $r['status'] === 'success';
     }
 
-    /** Remove the login (system user, files kept) + its chroot override. */
-    public function removeLogin(string $ftpUsername): void
+    /**
+     * The primary FTP login (username == account username) IS the account's
+     * system login: its row is backed by the same /etc/passwd entry used by
+     * FPM/SSH. Removing it must never run `userdel` — doing so deletes the
+     * account user and breaks every site on the account's PHP pools.
+     */
+    public function isPrimaryLogin(string $ftpUsername, ?string $accountUsername = null): bool
     {
+        $name = strtolower(trim($ftpUsername));
+        if ($name === '') {
+            return false;
+        }
+        if ($accountUsername !== null && $accountUsername !== ''
+            && $name === strtolower(trim($accountUsername))) {
+            return true;
+        }
+        try {
+            return app('db')->selectOne('SELECT `id` FROM `accounts` WHERE `username` = ?', [$name]) !== null;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Remove the login (system user, files kept) + its chroot override.
+     *
+     * The primary login is refused unless $accountTeardown is true — during
+     * account termination the system user is owned by the provisioner's
+     * teardown, so only the chroot override is dropped here.
+     */
+    public function removeLogin(string $ftpUsername, ?string $accountUsername = null, bool $accountTeardown = false): void
+    {
+        if ($this->isPrimaryLogin($ftpUsername, $accountUsername)) {
+            if (!$accountTeardown) {
+                throw new \RuntimeException('The primary FTP login is the account system login and cannot be deleted.');
+            }
+            try {
+                app('provisioning')->execute('ftp.user.delete', ['username' => $ftpUsername]);
+            } catch (\Throwable $e) {
+            }
+            return;
+        }
         try {
             app('provisioning')->execute('ftp.login.delete', ['username' => $ftpUsername]);
         } catch (\Throwable $e) {

@@ -95,8 +95,11 @@ class AccountCreationService
             $reclaimed = false;
         }
 
-        // MCS category (c1..c1023 wrapper; 0 = unlabeled, never assigned).
-        $cat = $accountId <= 1023 ? $accountId : ((($accountId - 1) % 1023) + 1);
+        // FREE edition: every account runs on the shared FPM pools
+        // (httpd_t:s0). MCS categories are impossible there — s0 cannot read
+        // s0:cN content — so accounts stay unlabeled (0). Per-account masters
+        // (paid) carry the category instead.
+        $cat = 0;
         $db->update('accounts', ['mcs_category' => $cat, 'suspend_state' => null], '`id` = ?', [$accountId]);
 
         // The form promises one credential for panel login + system account:

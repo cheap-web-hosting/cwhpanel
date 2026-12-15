@@ -120,6 +120,12 @@ else
     echo 'APP_EDITION=free' >> "$LIVE/.env"
 fi
 
+# Force the TARGET edition's agent build: rsync preserves source mtimes, so a
+# target/ built by the other edition can look "fresh" to cargo and the stale
+# binary would be installed (bitten live: the paid conversion kept the free
+# agent, which rejects OpenLiteSpeed ops).
+rm -rf "$LIVE/agent/target"
+
 DOMAIN="$(grep -E '^APP_URL=' "$LIVE/.env" | sed -E 's#^APP_URL=https?://([^/]+)/?.*#\1#')"
 echo "== free turn-up (packages, agent, SELinux policy, migrations)"
 ( cd "$LIVE" && ./scripts/turn-up.sh --non-interactive ${DOMAIN:+--panel-domain="$DOMAIN"} )

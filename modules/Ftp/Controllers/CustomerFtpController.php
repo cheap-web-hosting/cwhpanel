@@ -14,7 +14,7 @@ class CustomerFtpController {
     }
     public function index(): Response {
         $accountId = $this->accountId(); if (!$accountId) return Response::redirect('/panel');
-        $accounts = app('db')->select("SELECT * FROM `ftp_accounts` WHERE `account_id`=? ORDER BY `username`",[$accountId]);
+        $accounts = app('db')->select("SELECT f.*, a.`username` AS account_username FROM `ftp_accounts` f LEFT JOIN `accounts` a ON a.`id`=f.`account_id` WHERE f.`account_id`=? ORDER BY f.`username`",[$accountId]);
         $content = view('customer/ftp/index', ['title'=>t('ftp.title_index'),'accounts'=>$accounts], 'layouts/customer');
         return new Response((string)$content);
     }
@@ -57,12 +57,16 @@ class CustomerFtpController {
     }
     public function destroy(int $id): Response {
         $accountId = $this->accountId();
-        $row = app('db')->selectOne('SELECT `username` FROM `ftp_accounts` WHERE `id`=? AND `account_id`=?',[$id,$accountId]);
+        $row = app('db')->selectOne('SELECT f.`username`, a.`username` AS account_username FROM `ftp_accounts` f LEFT JOIN `accounts` a ON a.`id`=f.`account_id` WHERE f.`id`=? AND f.`account_id`=?',[$id,$accountId]);
         if ($row === null) { app('session')->flash('error','FTP account not found.'); return Response::redirect('/panel/ftp'); }
+        if (app(FtpService::class)->isPrimaryLogin((string) $row['username'], isset($row['account_username']) ? (string) $row['account_username'] : null)) {
+            app('session')->flash('error','The primary FTP login is the account system login and cannot be deleted.');
+            return Response::redirect('/panel/ftp');
+        }
         // Remove the system login FIRST: deleting the row first would orphan
         // a live login with no managing row left if the agent call fails.
         try {
-            app(FtpService::class)->removeLogin((string) $row['username']);
+            app(FtpService::class)->removeLogin((string) $row['username'], isset($row['account_username']) ? (string) $row['account_username'] : null);
         } catch (\Throwable $e) {
             app('session')->flash('error','System login could not be removed, account kept: '.$e->getMessage());
             return Response::redirect('/panel/ftp');

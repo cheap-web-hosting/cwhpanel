@@ -237,9 +237,11 @@ class ApiV1Controller
     {
         try {
             $ftp = app(\Modules\Ftp\Services\FtpService::class);
+            $acctRow = app('db')->selectOne('SELECT `username` FROM `accounts` WHERE `id` = ?', [$accountId]);
+            $acctName = (string) ($acctRow['username'] ?? '');
             foreach (app('db')->select('SELECT `id`, `username` FROM `ftp_accounts` WHERE `account_id` = ?', [$accountId]) as $row) {
                 try {
-                    $ftp->removeLogin((string) $row['username']);
+                    $ftp->removeLogin((string) $row['username'], $acctName, true);
                 } catch (\Throwable $e) {
                     app('logger')->warning('API terminate FTP login remove failed for ' . $row['username'] . ': ' . $e->getMessage());
                 }

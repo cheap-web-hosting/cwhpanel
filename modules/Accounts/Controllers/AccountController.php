@@ -569,7 +569,7 @@ class AccountController
             $ftp = app(\Modules\Ftp\Services\FtpService::class);
             foreach (app('db')->select('SELECT `id`, `username` FROM `ftp_accounts` WHERE `account_id` = ?', [$id]) as $row) {
                 try {
-                    $ftp->removeLogin((string) $row['username']);
+                    $ftp->removeLogin((string) $row['username'], (string) ($account['username'] ?? ''), true);
                 } catch (\Throwable $e) {
                     app('logger')->warning('Terminate FTP login remove failed for ' . $row['username'] . ': ' . $e->getMessage());
                 }

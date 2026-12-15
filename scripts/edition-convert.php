@@ -32,6 +32,22 @@ $db = app('db');
 $report = [];
 $fail = 0;
 
+// 0. The free edition runs shared pools only (httpd_t:s0). Any account that
+//    still carries an MCS category (it was on per-account masters in the pro
+//    edition; the paid migration is recorded as applied so the free one is
+//    skipped) has unreadable content under pooled FPM -> strip it and relabel
+//    the home to s0. Idempotent.
+foreach ($db->select("SELECT * FROM `accounts` WHERE `status` <> 'terminated' AND `mcs_category` > 0") as $a) {
+    try {
+        $db->update('accounts', ['mcs_category' => 0], '`id` = ?', [(int) $a['id']]);
+        app('provisioning')->execute('selinux.s0.fix', ['account' => (string) $a['username'], 'category' => 's0']);
+        $report[] = "mcs {$a['username']}: category {$a['mcs_category']} -> 0 (relabeled s0)";
+    } catch (\Throwable $e) {
+        $report[] = "mcs {$a['username']}: FAIL " . $e->getMessage();
+        $fail++;
+    }
+}
+
 // 1. Engines: OpenLiteSpeed (paid) -> nginx. The shell converter stopped the
 //    transient backend units; the rows must not point at an absent engine or
 //    the free panel would refuse to render them.

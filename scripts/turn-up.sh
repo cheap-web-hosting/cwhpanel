@@ -1037,6 +1037,8 @@ ExecStart=/usr/sbin/php-fpm --nodaemonize --fpm-config /etc/php-fpm-panel.conf
 ExecReload=/bin/kill -USR2 $MAINPID
 PrivateTmp=true
 RuntimeDirectoryPreserve=yes
+Restart=on-failure
+RestartSec=2
 
 [Install]
 WantedBy=multi-user.target
@@ -1095,7 +1097,7 @@ find /var/backups -type f -exec chmod 0640 {} \; 2>/dev/null || true
 # socketless (permanent site 502s). Preserve the dir across restarts; the
 # watch.php-sockets watchdog check heals any residual case.
 mkdir -p /etc/systemd/system/php-fpm.service.d
-printf '[Service]\nRuntimeDirectoryPreserve=yes\n' > /etc/systemd/system/php-fpm.service.d/cwhpanel-sockets.conf
+printf '[Service]\nRuntimeDirectoryPreserve=yes\nRestart=on-failure\nRestartSec=2\n' > /etc/systemd/system/php-fpm.service.d/cwhpanel-sockets.conf
 systemctl daemon-reload
 systemctl enable --now php-fpm >/dev/null 2>&1 || warn "php-fpm failed to start"
 

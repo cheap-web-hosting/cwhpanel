@@ -28,7 +28,30 @@ class AccountProvisioner
 
     public function provision(array $account, array $package): array
     {
-        return $this->apply($this->plan($account, $package));
+        $before = (int) ($account['mcs_category'] ?? 0);
+        $results = $this->apply($this->plan($account, $package));
+        // If the plan changed the account's MCS category (package switch
+        // pooled <-> masters), the running nginx worker / Apache / OLS backend
+        // still runs at the old level: a worker at s0 cannot read s0:cN
+        // content (and the backend should carry the new category). Restart it.
+        try {
+            $fresh = app('db')->selectOne('SELECT * FROM `accounts` WHERE `id` = ?', [(int) ($account['id'] ?? 0)]);
+            if ($fresh !== null && (int) ($fresh['mcs_category'] ?? 0) !== $before) {
+                $engine = 'nginx';
+                try { $engine = app(\Modules\Core\Services\WebServerService::class)->effectiveEngine($fresh); } catch (\Throwable $e) {}
+                if ($engine === 'nginx') {
+                    $iso = app(\Modules\Core\Services\NginxIsolationService::class);
+                    if ($iso->isEnabled($fresh)) {
+                        $iso->startWorker($fresh);
+                    }
+                } else {
+                    app(\Modules\Core\Services\WebServerService::class)->syncBackend($fresh);
+                }
+            }
+        } catch (\Throwable $e) {
+            app('logger')->warning('MCS change refresh failed for ' . ($account['username'] ?? '?') . ': ' . $e->getMessage());
+        }
+        return $results;
     }
 
     /**
@@ -64,6 +87,16 @@ class AccountProvisioner
         // Apply an MCS category to the account home for finer isolation when one
         // has been assigned (accounts.mcs_category > 0).
         $category = (int) ($account['mcs_category'] ?? 0);
+        // FREE edition: shared pools only (httpd_t:s0). Any stored category is
+        // dropped and the home relabeled to s0 so FPM can read the content.
+        if ($category > 0) {
+            try {
+                app('db')->update('accounts', ['mcs_category' => 0], '`id` = ?', [(int) $account['id']]);
+            } catch (\Throwable $e) {
+            }
+            $steps[] = ['selinux.s0.fix', ['account' => $username, 'category' => 's0']];
+            $category = 0;
+        }
         if ($category > 0 && $category <= 1023) {
             $steps[] = ['selinux.mcs.label', ['path' => $home, 'category' => 'c' . $category]];
         }

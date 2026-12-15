@@ -664,6 +664,11 @@ class DomainService
             });
         }
 
+        // Parked domains have no website row: drop their front-door vhost too.
+        if (($domain['type'] ?? '') === 'parked') {
+            $step("parked-vhost {$name}", fn () => app(\Modules\Websites\Services\VhostWriter::class)->delete($name));
+        }
+
         // Mail domain row (provisioned for every hosted domain) + map resync.
         $step('mail-domain', function () use ($name, $domain): void {
             if (!module_enabled('email')) {
@@ -888,5 +893,10 @@ class DomainService
 
         $isolation->write($account);
         $isolation->rewriteVhosts($account, $port);
+        // Restart the worker so conf.d changes take effect. Parked domains are
+        // the load-bearing case: they have no website row to regenerate, and
+        // without the restart the parked alias never enters the running worker
+        // (the Host falls through to the default server = another site).
+        $isolation->startWorker($account);
     }
 }
