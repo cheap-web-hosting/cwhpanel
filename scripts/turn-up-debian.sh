@@ -126,7 +126,8 @@ apt_install ca-certificates curl gnupg lsb-release apt-transport-https software-
     nginx apache2 mariadb-server mariadb-client pdns-server pdns-backend-mysql \
     postfix dovecot-core dovecot-imapd dovecot-pop3d dovecot-lmtpd dovecot-mysql dovecot-sieve \
     clamav clamav-daemon clamav-freshclam vsftpd opendkim opendkim-tools fail2ban ufw \
-    python3 python3-venv python3-pip python3-pymysql bind9-dnsutils quota xfsprogs acl || die "base package install failed (see apt output above)"
+    python3 python3-venv python3-pip python3-pymysql bind9-dnsutils quota xfsprogs acl \
+    apparmor apparmor-utils || die "base package install failed (see apt output above)"
 apt_install php8.4-fpm php8.4-cli php8.4-common php8.4-mysql php8.4-gd php8.4-mbstring \
     php8.4-xml php8.4-zip php8.4-opcache php8.4-intl php8.4-bcmath php8.4-enchant \
     php8.4-gmp php8.4-ldap php8.4-pgsql php8.4-snmp php8.4-soap php8.4-tidy php8.4-imap \
