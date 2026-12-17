@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace Modules\Core\Services;
 
+use App\Foundation\Platform\Platform;
+
 /**
  * Multi-PHP version management.
  *
@@ -272,9 +274,7 @@ class PhpVersionsService
      */
     public static function cliBinary(string $version): string
     {
-        return self::id($version) === '84'
-            ? '/usr/bin/php'
-            : '/opt/remi/php' . self::id($version) . '/root/usr/bin/php';
+        return Platform::phpCli(self::id($version));
     }
 
     /** Pool-name suffix ('' for the default 8.4, "_phpXX" otherwise). */
@@ -533,9 +533,7 @@ class PhpVersionsService
     /** Main php.ini path for a version (display only). */
     public static function iniPath(string $version): string
     {
-        return self::id($version) === '84'
-            ? '/etc/php.ini'
-            : '/etc/opt/remi/php' . self::id($version) . '/php.ini';
+        return Platform::phpIni(self::id($version));
     }
 
     /** Read the full main php.ini for a version (admin edit). */

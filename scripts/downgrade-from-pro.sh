@@ -98,13 +98,18 @@ rm -f /etc/systemd/system/crond.service.d/cwhpanel-watchdog.conf
 rmdir /etc/systemd/system/crond.service.d 2>/dev/null || true
 systemctl daemon-reload
 rm -f /etc/cron.d/cwhpanel-threat /etc/cron.d/cwhpanel-vulnscan /etc/cron.d/cwhpanel-botshield
-systemctl stop spamass-milter spamassassin 2>/dev/null || true
-# Hide the spamass milter unit from the agent's chain detection. The RPM stays
-# installed (conversion policy); the upgrade converter restores the unit.
+systemctl stop spamass-milter spamassassin spamd 2>/dev/null || true
+systemctl disable spamd 2>/dev/null || true
+# Hide the spamass milter unit/init script from the agent's chain detection.
+# The packages stay installed (conversion policy); the upgrade converter
+# restores the unit/script.
 if [ -f /usr/lib/systemd/system/spamass-milter.service ]; then
     mv /usr/lib/systemd/system/spamass-milter.service /usr/lib/systemd/system/spamass-milter.service.cwhdisabled
-    systemctl daemon-reload
 fi
+if [ -f /etc/init.d/spamass-milter ]; then
+    mv /etc/init.d/spamass-milter /etc/init.d/spamass-milter.cwhdisabled
+fi
+systemctl daemon-reload 2>/dev/null || true
 
 # The paid panel pool lives in the main php-fpm (/etc/php-fpm.d/panel.conf);
 # the free edition runs a dedicated php-fpm-panel service. Drop the paid copy

@@ -21,10 +21,18 @@ usage() { echo "usage: cwhpanel-netns {ensure|destroy <account> <id>|status <acc
 
 host_setup() {
     # Forwarding (persisted) + NAT for the account ranges + inter-account drop.
-    # Each item is guarded individually so a pre-existing (even partially
-    # provisioned) table converges instead of skipping the rule setup entirely.
     printf 'net.ipv4.ip_forward=1\n' > /etc/sysctl.d/99-cwhpanel-appnet.conf
     sysctl -w net.ipv4.ip_forward=1 >/dev/null
+    # UFW defaults DEFAULT_FORWARD_POLICY=DROP (blocks netns outbound even with
+    # the nft masquerade). Our priority -10 chain owns forwarding isolation and
+    # drops everything that is not explicit cwh<->outside traffic, so UFW's
+    # forward chain only needs to accept what passes ours.
+    if [ -f /etc/default/ufw ] && ! grep -q '^DEFAULT_FORWARD_POLICY="ACCEPT"' /etc/default/ufw; then
+        sed -i 's/^DEFAULT_FORWARD_POLICY=.*/DEFAULT_FORWARD_POLICY="ACCEPT"/' /etc/default/ufw
+        if command -v ufw >/dev/null 2>&1 && systemctl is-active --quiet ufw 2>/dev/null; then
+            ufw reload >/dev/null 2>&1 || true
+        fi
+    fi
     nft add table ip "$NSTABLE" 2>/dev/null || true
     if ! nft list chain ip "$NSTABLE" post >/dev/null 2>&1; then
         nft "add chain ip $NSTABLE post { type nat hook postrouting priority srcnat; }"
@@ -32,13 +40,19 @@ host_setup() {
     if ! nft -a list table ip "$NSTABLE" 2>/dev/null | grep -q 'masquerade'; then
         nft "add rule ip $NSTABLE post ip saddr $NET masquerade"
     fi
-    if ! nft list chain ip "$NSTABLE" forwardf >/dev/null 2>&1; then
-        nft "add chain ip $NSTABLE forwardf { type filter hook forward priority filter; }"
-    fi
-    # No account veth may reach another account veth (internet still OK).
-    if ! nft -a list table ip "$NSTABLE" 2>/dev/null | grep -q 'cwh\*h'; then
-        nft "add rule ip $NSTABLE forwardf iifname \"cwh*h\" oifname \"cwh*h\" drop"
-    fi
+    # Forward chain runs BEFORE ufw's FORWARD chain (priority -10) and owns
+    # forwarding: drop account-to-account, allow account<->internet, drop the
+    # rest. This avoids depending on UFW's DEFAULT_FORWARD_POLICY (DROP on
+    # Ubuntu kills netns outbound; ACCEPT let ufw accept before our drop and
+    # leaked cross-account traffic — both bitten live).
+    nft delete chain ip "$NSTABLE" forwardf 2>/dev/null || true
+    nft "add chain ip $NSTABLE forwardf { type filter hook forward priority -10; policy drop; }"
+    # NOTE: nft iifname wildcard only matches with a trailing `*` here; the
+    # earlier "cwh*h" never matched (drop rule silently ineffective / policy
+    # drop killed outbound) — use cwh* patterns.
+    nft "add rule ip $NSTABLE forwardf iifname \"cwh*\" oifname \"cwh*\" drop"
+    nft "add rule ip $NSTABLE forwardf iifname \"cwh*\" accept"
+    nft "add rule ip $NSTABLE forwardf oifname \"cwh*\" ct state established,related accept"
 }
 
 valid() {

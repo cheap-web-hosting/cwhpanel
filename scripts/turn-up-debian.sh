@@ -100,7 +100,13 @@ fi
 
 # ---------------------------------------------------------------------------
 log "1/7 apt packages (Debian/Ubuntu)"
-apt-get update -y -qq
+# The panel's Server > Updates owns automatic updates (apt via its own cron
+# drop-in). Ubuntu's distro unattended-upgrades/apt-daily timers otherwise ran
+# concurrently during regression sweeps, upgrading packages and restarting
+# mariadb/postfix mid-test (bitten live on fresh 24.04).
+systemctl disable --now unattended-upgrades.service apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
+systemctl stop apt-daily.service apt-daily-upgrade.service >/dev/null 2>&1 || true
+systemctl mask unattended-upgrades.service apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
 # Enable Ubuntu universe + the Sury/ondrej PHP 8.4 repo BEFORE installing the
 # base package set: minimal cloud images ship without universe, and packages
 # like pdns-server/fail2ban live there (bitten live on the first Ubuntu run).
@@ -137,12 +143,34 @@ if [ -d "$here/modules/SpamAssassin" ]; then
     # there is no spamd.service and spamc cannot connect.
     apt_install spamassassin spamass-milter spamd 2>/dev/null || warn "spamassassin/spamass-milter not available via apt"
     systemctl daemon-reload >/dev/null 2>&1 || true
-    systemctl enable --now spamd spamass-milter >/dev/null 2>&1 || warn "spamd/spamass-milter failed to start"
+    # spamass-milter is a generated SysV unit: `enable --now` may only write
+    # the rc links without starting it — enable then explicitly restart both.
+    systemctl enable spamd spamass-milter >/dev/null 2>&1 || true
+    systemctl restart spamd spamass-milter >/dev/null 2>&1 || warn "spamd/spamass-milter failed to start"
 fi
 # Optional packages that vary across Ubuntu/Debian releases.
 apt_install python3.11 python3.12 2>/dev/null || true
 apt_install clamav-milter 2>/dev/null || warn "clamav-milter package unavailable"
 apt_install libnginx-mod-http-modsecurity modsecurity-crs 2>/dev/null || warn "ModSecurity nginx module unavailable (WAF stays off)"
+# Paid OpenLiteSpeed engine: LiteSpeed's apt repo ships the same binary path the
+# panel manages (/usr/local/lsws/bin/openlitespeed). Mask the distro lsws
+# service so only per-account backends run.
+if [ -d "$here/modules/OpenLiteSpeed" ]; then
+    if [ ! -x /usr/local/lsws/bin/openlitespeed ]; then
+        curl -fsSL --max-time 60 https://repo.litespeed.sh -o /tmp/lsrepo.sh 2>/dev/null || true
+        [ -s /tmp/lsrepo.sh ] && bash /tmp/lsrepo.sh >/dev/null 2>&1 || true
+        apt-get update -qq >/dev/null 2>&1 || true
+        apt_install openlitespeed 2>/dev/null || warn "openlitespeed install failed"
+        rm -f /tmp/lsrepo.sh
+    fi
+    if [ -x /usr/local/lsws/bin/openlitespeed ]; then
+        systemctl stop lsws lsws-admin >/dev/null 2>&1 || true
+        systemctl disable lsws lsws-admin >/dev/null 2>&1 || true
+        systemctl mask lsws lsws-admin >/dev/null 2>&1 || true
+        systemctl reset-failed lsws lsws-admin >/dev/null 2>&1 || true
+        step "OpenLiteSpeed engine installed (distro lsws service masked)"
+    fi
+fi
 # Apache is the optional per-account backend engine (binary + modules only;
 # the panel writes per-account configs under /home/<acct>/web/apache). Stop
 # and mask the distro service so it never fights nginx for port 80.
@@ -496,7 +524,7 @@ if [ -z "$PANEL_HOST" ]; then
 fi
 if [ "$PANEL_HOST" != "_" ] && [[ "$PANEL_HOST" =~ [a-zA-Z] ]]; then
     _cururl="$(env_get APP_URL "")"
-    if [ -z "$_cururl" ] || [[ "$_cururl" == http://127.* ]] || [[ "$_cururl" == "http://${DETECTED_IP}/" ]]; then
+    if [ -z "$_cururl" ] || [[ "$_cururl" == http://127.* ]] || [[ -n "${DETECTED_IP:-}" && "$_cururl" == "http://${DETECTED_IP}/" ]]; then
         env_set_both APP_URL "http://${PANEL_HOST}/"
     fi
 fi
@@ -553,6 +581,11 @@ chown -R cwhpanel-panel:cwhpanel-panel "$LIVE_DIR/storage" 2>/dev/null || true
 SSH_PORT="$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}' || true)"
 SSH_PORT="${SSH_PORT:-22}"
 ufw --force reset >/dev/null 2>&1 || true
+# app-netns forwarding: our nft chain at priority -10 enforces isolation;
+# ufw's forward policy must ACCEPT so allowed cwh<->outside traffic passes.
+if [ -f /etc/default/ufw ]; then
+    sed -i 's/^DEFAULT_FORWARD_POLICY=.*/DEFAULT_FORWARD_POLICY="ACCEPT"/' /etc/default/ufw
+fi
 ufw default deny incoming >/dev/null 2>&1 || true
 ufw default allow outgoing >/dev/null 2>&1 || true
 ufw allow "${SSH_PORT}/tcp" >/dev/null 2>&1 || true
