@@ -477,18 +477,35 @@ class PrivilegedOperationService
     private function preview(string $operation, array $args): string
     {
         $parts = [$operation];
-        $args = self::scrubArgs($args);
+        $args = $this->compactArgs(self::scrubArgs($args));
 
         foreach ($this->allowlist[$operation] as $name) {
             $name = ltrim($name, '?');
             $value = $args[$name] ?? '';
             if (is_array($value)) {
-                $value = implode(' ', array_map(fn ($v) => (string) $v, $value));
+                $value = implode(' ', array_map(fn ($v) => is_scalar($v) ? (string) $v : json_encode($v), $value));
             }
             $parts[] = $name . '=' . (string) $value;
         }
 
-        return implode(' ', $parts);
+        return mb_strcut(implode(' ', $parts), 0, 60000, 'UTF-8');
+    }
+
+    /**
+     * Truncate huge string arguments (e.g. a full php.ini payload) before
+     * they are logged: provisioning_logs.command/args are TEXT (64 KiB) and
+     * a distro php.ini can exceed that.
+     */
+    private function compactArgs(array $args): array
+    {
+        foreach ($args as $k => $v) {
+            if (is_array($v)) {
+                $args[$k] = $this->compactArgs($v);
+            } elseif (is_string($v) && strlen($v) > 1000) {
+                $args[$k] = mb_strcut($v, 0, 1000, 'UTF-8') . '…[truncated ' . strlen($v) . ' bytes]';
+            }
+        }
+        return $args;
     }
 
     private function record(string $operation, string $command, string $status, string $output, array $args): void
@@ -496,8 +513,8 @@ class PrivilegedOperationService
         $row = [
             'operation' => $operation,
             'status' => $status,
-            'command' => $command,
-            'args' => json_encode(self::scrubArgs($args), JSON_UNESCAPED_SLASHES),
+            'command' => mb_strcut($command, 0, 60000, 'UTF-8'),
+            'args' => mb_strcut((string) json_encode($this->compactArgs(self::scrubArgs($args)), JSON_UNESCAPED_SLASHES), 0, 60000, 'UTF-8'),
             'output' => mb_substr($output, 0, 2000),
             'created_at' => date('Y-m-d H:i:s'),
         ];

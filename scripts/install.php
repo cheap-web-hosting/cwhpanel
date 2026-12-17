@@ -23,8 +23,9 @@ try {
     // Prefer the root unix socket (this is a root-run CLI installer): the
     // panel account is scoped (M-7) and cannot CREATE an arbitrary schema.
     $pdo = null;
+    $sock = \App\Foundation\Platform\Platform::mysqlSocket();
     try {
-        $pdo = new PDO('mysql:unix_socket=/var/lib/mysql/mysql.sock;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $pdo = new PDO('mysql:unix_socket=' . $sock . ';charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     } catch (Throwable $e) {
         $pdo = new PDO("mysql:host={$host};port={$port};charset=utf8mb4", $username, $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     }

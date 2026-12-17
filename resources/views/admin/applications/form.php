@@ -2,7 +2,7 @@
 $accounts = $accounts ?? []; $old = $old ?? [];
 $runtime = $runtime ?? 'node'; $base = $base ?? '/admin/nodejs'; $prefix = ltrim($base, '/');
 $isPython = $runtime === 'python'; $label = $isPython ? 'Python' : 'Node.js';
-$versions = \Modules\Applications\Services\AppService::RUNTIMES[$runtime] ?? [];
+$versions = \Modules\Applications\Services\AppService::versionsFor($runtime);
 ?>
 <div class="panel"><div class="panel-header"><h2 class="panel-title"><?= e(t('adm.add_app_label', ['label' => $label])) ?></h2></div>
 <form method="post" action="<?= e(url($prefix)) ?>" class="form-stack" style="padding:16px"><?= csrf_field() ?>

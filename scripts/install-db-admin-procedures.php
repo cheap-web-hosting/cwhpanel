@@ -28,7 +28,7 @@ $cfg = config('database');
 // re-run, and root is needed to CREATE PROCEDURE ... DEFINER root). Fall back
 // to the configured panel credentials.
 $pdo = null;
-$socket = '/var/lib/mysql/mysql.sock';
+$socket = \App\Foundation\Platform\Platform::mysqlSocket();
 foreach ([[$socket, 'root', ''], null] as $try) {
     try {
         if ($try !== null) {

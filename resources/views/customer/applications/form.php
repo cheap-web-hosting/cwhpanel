@@ -4,7 +4,7 @@ $runtime = $runtime ?? 'node';
 $base = $base ?? '/panel/nodejs';
 $isPython = $runtime === 'python';
 $label = $isPython ? 'Python' : 'Node.js';
-$versions = \Modules\Applications\Services\AppService::RUNTIMES[$runtime] ?? [];
+$versions = \Modules\Applications\Services\AppService::versionsFor($runtime);
 $defaultEntry = $isPython ? 'app.py' : 'app.js';
 ?>
 <div class="panel"><div class="panel-header"><h2 class="panel-title"><?= e(t('apps.add_title', ['label' => $label])) ?></h2></div>

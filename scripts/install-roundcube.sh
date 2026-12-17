@@ -138,12 +138,24 @@ chmod 640 "$RC_DIR/config/config.inc.php"
 # Roundcube temp dir or the SSO nonce (single-use token, audit #11) cannot be
 # written/consumed by panel requests. Patch the live pool conf idempotently so
 # re-running this installer is the one-step remediation on existing hosts.
-PANEL_POOL_CONF="${PANEL_POOL_CONF:-/etc/php-fpm-panel.d/panel.conf}"
+if [ -z "${PANEL_POOL_CONF:-}" ]; then
+    if [ -f /etc/php-fpm-panel.d/panel.conf ]; then
+        PANEL_POOL_CONF=/etc/php-fpm-panel.d/panel.conf
+    elif [ -f /etc/php/8.4/fpm/pool.d/panel.conf ]; then
+        PANEL_POOL_CONF=/etc/php/8.4/fpm/pool.d/panel.conf
+    else
+        PANEL_POOL_CONF=/etc/php-fpm-panel.d/panel.conf
+    fi
+fi
 if [ -f "$PANEL_POOL_CONF" ] && ! grep -q "open_basedir.*${RC_DATA}" "$PANEL_POOL_CONF"; then
     if grep -q "php_admin_value\[open_basedir\]" "$PANEL_POOL_CONF"; then
         log "Adding ${RC_DATA} to the panel pool open_basedir..."
         sed -i "s#php_admin_value\[open_basedir\] = \(.*\)#php_admin_value[open_basedir] = \1:${RC_DATA}#" "$PANEL_POOL_CONF"
-        systemctl reload-or-restart php-fpm-panel >/dev/null 2>&1 || true
+        if [ -f /etc/php/8.4/fpm/pool.d/panel.conf ] && [ ! -f /etc/php-fpm-panel.d/panel.conf ]; then
+            systemctl reload-or-restart php8.4-fpm >/dev/null 2>&1 || true
+        else
+            systemctl reload-or-restart php-fpm-panel >/dev/null 2>&1 || true
+        fi
     fi
 fi
 

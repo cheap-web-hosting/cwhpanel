@@ -28,6 +28,11 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# OS portability dispatch: Debian/Ubuntu use the apt-family playbook.
+if [ -r /etc/os-release ] && grep -qE '^(ID|ID_LIKE)=.*(debian|ubuntu)' /etc/os-release; then
+    exec bash "$here/scripts/turn-up-debian.sh" "$@"
+fi
+
 NONINTERACTIVE=0
 PANEL_DOMAIN=""
 for arg in "$@"; do

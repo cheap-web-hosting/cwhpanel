@@ -20,12 +20,16 @@ import os
 import pwd
 import sys
 
-REAL = "/usr/sbin/sendmail.postfix"
+_REAL_CANDIDATES = ("/usr/sbin/sendmail.postfix", "/usr/lib/postfix/sbin/sendmail")
+REAL = next((p for p in _REAL_CANDIDATES if os.path.exists(p)), _REAL_CANDIDATES[0])
 SENDERS_DIR = "/etc/cwhpanel/mail-senders"
 
 
 def passthrough(args):
-    os.execv(REAL, [REAL] + list(args))
+    # Keep the caller's argv[0]: Postfix's sendmail binary is multi-call
+    # (sendmail / newaliases / mailq) and Debian symlinks /usr/bin/newaliases
+    # and /usr/bin/mailq to /usr/sbin/sendmail.
+    os.execv(REAL, [sys.argv[0]] + list(args))
 
 
 def main():

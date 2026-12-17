@@ -334,6 +334,14 @@ class WafService
             if (preg_match('/\[hostname\s+"([^"]+)"\]/', $entry, $hm)) {
                 $host = trim($hm[1]);
             }
+            // Some connectors (observed with Ubuntu's libmodsecurity/nginx
+            // build) log [hostname] as the connection IP instead of the vhost.
+            // The request headers in section B still carry the real Host.
+            if ($host === '' || filter_var($host, FILTER_VALIDATE_IP) !== false) {
+                if (preg_match('/^Host:\s*([^\s:]+)/mi', $entry, $bhm)) {
+                    $host = strtolower(trim($bhm[1]));
+                }
+            }
             if (preg_match('/\[uri\s+"([^"]+)"\]/', $entry, $um)) {
                 $uri = trim($um[1]);
             }

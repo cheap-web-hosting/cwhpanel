@@ -70,6 +70,14 @@ class UpdatesService
                 if (count($packages) < 25) {
                     $packages[] = $m[1];
                 }
+            } elseif (preg_match('/^(\S+?)\/\S+\s+\S+\s+\S+/', $line, $m) === 1) {
+                // apt: pkg/origin version arch [upgradable from: ...]
+                if (!str_starts_with($line, 'Listing')) {
+                    $total++;
+                    if (count($packages) < 25) {
+                        $packages[] = $m[1];
+                    }
+                }
             }
         }
         $sec = 0;

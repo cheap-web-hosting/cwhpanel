@@ -201,17 +201,41 @@ class AppService
         return $file;
     }
 
+    /** Runtime versions offered on this host (Python matrix adapts to distro). */
+    public static function versionsFor(string $runtime): array
+    {
+        $all = self::RUNTIMES[$runtime] ?? [];
+        if ($runtime === 'python' && \App\Foundation\Platform\Platform::family() === 'debian') {
+            $avail = ['3.12' => 'Python 3.12'];
+            if (is_file('/usr/bin/python3.11')) {
+                $avail = ['3.11' => 'Python 3.11'] + $avail;
+            }
+            return $avail;
+        }
+        return $all;
+    }
+
     public static function defaultVersion(string $runtime): string
     {
-        return $runtime === 'python' ? '3.9' : '26';
+        if ($runtime === 'python') {
+            // Ubuntu 24.04 ships Python 3.12 as /usr/bin/python3; the legacy
+            // "3.9" slot maps to it there (see normalizeVersion).
+            return \App\Foundation\Platform\Platform::family() === 'debian' ? '3.12' : '3.9';
+        }
+        return '26';
     }
 
     /** Validated version or the runtime default (unknown values never reach the agent). */
     public static function normalizeVersion(string $runtime, ?string $version): string
     {
         $version = trim((string) $version);
-        if (isset(self::RUNTIMES[$runtime][$version])) {
+        $versions = self::versionsFor($runtime);
+        if (isset($versions[$version])) {
             return $version;
+        }
+        if ($runtime === 'python' && $version === '3.9'
+            && \App\Foundation\Platform\Platform::family() === 'debian') {
+            return '3.12';
         }
         return self::defaultVersion($runtime);
     }
@@ -327,7 +351,10 @@ class AppService
             $this->runtimeProbeErrors[] = 'node inventory: ' . $e->getMessage();
         }
 
-        foreach (['3.9' => '/usr/bin/python3', '3.11' => '/usr/bin/python3.11', '3.12' => '/usr/bin/python3.12'] as $v => $bin) {
+        $pySlots = \App\Foundation\Platform\Platform::family() === 'debian'
+            ? ['3.11' => '/usr/bin/python3.11', '3.12' => '/usr/bin/python3.12']
+            : ['3.9' => '/usr/bin/python3', '3.11' => '/usr/bin/python3.11', '3.12' => '/usr/bin/python3.12'];
+        foreach ($pySlots as $v => $bin) {
             if (!$this->binaryIsFile($bin)) {
                 continue; // runtime not installed — not an error
             }
@@ -551,7 +578,9 @@ class AppService
         } catch (\Throwable $e) {
         }
         if (!empty($app['runtime_version'])) {
-            $args['runtime_version'] = $app['runtime_version'];
+            $args['runtime_version'] = ($app['runtime'] ?? '') === 'python'
+                ? self::normalizeVersion('python', (string) $app['runtime_version'])
+                : (string) $app['runtime_version'];
         }
         // Package runtime memory ceiling (0 = inherit the account slice).
         $memoryMb = $this->packageMemoryMb($account, (string) ($app['runtime'] ?? ''));

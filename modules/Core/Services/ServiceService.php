@@ -12,12 +12,6 @@ namespace Modules\Core\Services;
  */
 class ServiceService
 {
-    private const DEFAULT_UNITS = [
-        'nginx', 'php-fpm', 'mariadb', 'pdns', 'postfix', 'dovecot',
-        'vsftpd', 'clamd@scan',
-        'clamav-freshclam', 'crond', 'sshd',
-        'cwhpanel-agent', 'cwhpanel-worker', 'cwhpanel-mail-policy',
-    ];
 
     /**
      * @return array<int, array{name:string, state:string, active:bool}>
@@ -26,7 +20,7 @@ class ServiceService
     {
         $out = [];
 
-        foreach (self::DEFAULT_UNITS as $unit) {
+        foreach (\App\Foundation\Platform\Platform::serviceUnits() as $unit) {
             $result = app('provisioning')->execute('service.status', ['service' => $unit]);
             $state = trim((string) ($result['output'] ?? ''));
             if ($state === '') {

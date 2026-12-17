@@ -480,7 +480,7 @@ if (is_file($tpl) && is_file('/etc/cwhpanel/ssl/hostname/fullchain.pem')) {
 // opt into explicit TLS get the hostname cert. Only configured once — the
 // cert paths never change, so renewals need no vsftpd touch.
 $vsftpdFirst = false;
-$vsftpdConf = '/etc/vsftpd/vsftpd.conf';
+$vsftpdConf = is_file('/etc/vsftpd.conf') ? '/etc/vsftpd.conf' : '/etc/vsftpd/vsftpd.conf';
 $vsftpd = is_file($vsftpdConf) ? (string) file_get_contents($vsftpdConf) : '';
 if ($vsftpd !== '' && !str_contains($vsftpd, 'cwhpanel-hostname-tls')) {
     $vsftpd = rtrim($vsftpd) . "\n\n"
@@ -497,8 +497,7 @@ if ($vsftpd !== '' && !str_contains($vsftpd, 'cwhpanel-hostname-tls')) {
         . "ssl_tlsv1=NO\n"
         . "ssl_sslv2=NO\n"
         . "ssl_sslv3=NO\n"
-        . "ssl_tlsv1_2=YES\n"
-        . "ssl_tlsv1_3=YES\n"
+        . ((is_file('/usr/sbin/vsftpd') && is_file('/etc/vsftpd.conf')) ? '' : "ssl_tlsv1_2=YES\nssl_tlsv1_3=YES\n")
         . "rsa_cert_file=/etc/cwhpanel/ssl/hostname/fullchain.pem\n"
         . "rsa_private_key_file=/etc/cwhpanel/ssl/hostname/privkey.pem\n"
         . "# END cwhpanel-hostname-tls\n";

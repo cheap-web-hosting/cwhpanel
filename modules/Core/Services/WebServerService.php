@@ -68,7 +68,7 @@ class WebServerService
     {
         return match ($engine) {
             'nginx' => is_file('/usr/sbin/nginx'),
-            'apache' => is_file('/usr/sbin/httpd'),
+            'apache' => is_file(\App\Foundation\Platform\Platform::apacheBinary()),
             // The binary lives outside the panel pool's open_basedir, so ask
             // the privileged agent instead of stat()ing it from PHP-FPM.
             'openlitespeed' => class_exists('Modules\\OpenLiteSpeed\\Module') && $this->openLiteSpeedInstalled(),

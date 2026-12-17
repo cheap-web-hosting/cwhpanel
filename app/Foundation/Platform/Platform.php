@@ -69,6 +69,92 @@ final class Platform
         };
     }
 
+    /** Systemd PHP-FPM unit for a panel version id ("84" system included). */
+    public static function phpFpmServiceFor(string $family, string $id): string
+    {
+        if ($family === 'debian') {
+            return 'php' . self::phpDottedVersion($id) . '-fpm';
+        }
+        return $id === '84' ? 'php-fpm' : 'php' . $id . '-php-fpm';
+    }
+
+    public static function phpFpmService(string $id): string
+    {
+        return self::phpFpmServiceFor(self::family(), $id);
+    }
+
+    /** PowerDNS config directory (Debian/Ubuntu package uses /etc/powerdns). */
+    public static function pdnsConfDir(): string
+    {
+        return self::family() === 'debian' ? '/etc/powerdns' : '/etc/pdns';
+    }
+
+    /** Debian/Ubuntu service names vs EL unit names. */
+    public static function clamdServiceFor(string $family): string
+    {
+        return $family === 'debian' ? 'clamav-daemon' : 'clamd@scan';
+    }
+
+    public static function cronServiceFor(string $family): string
+    {
+        return $family === 'debian' ? 'cron' : 'crond';
+    }
+
+    public static function sshServiceFor(string $family): string
+    {
+        return $family === 'debian' ? 'ssh' : 'sshd';
+    }
+
+    public static function apacheServerRootFor(string $family): string
+    {
+        return $family === 'debian' ? '/etc/apache2' : '/etc/httpd';
+    }
+
+    public static function apacheServerRoot(): string
+    {
+        return self::apacheServerRootFor(self::family());
+    }
+
+    public static function apacheBinaryFor(string $family): string
+    {
+        return $family === 'debian' ? '/usr/sbin/apache2' : '/usr/sbin/httpd';
+    }
+
+    public static function apacheBinary(): string
+    {
+        return self::apacheBinaryFor(self::family());
+    }
+
+    /**
+     * Units the Services page lists. Kept in tree-specific order/shape
+     * (paid includes the spam stack; free omits it).
+     * @return array<int,string>
+     */
+    public static function serviceUnitsFor(string $family): array
+    {
+        $spam = [];
+        if ($family === 'debian') {
+            return array_merge(
+                ['nginx', 'php8.4-fpm', 'mariadb', 'pdns', 'postfix', 'dovecot'],
+                $spam,
+                ['vsftpd', self::clamdServiceFor($family), 'clamav-freshclam', self::cronServiceFor($family), 'ssh',
+                 'cwhpanel-agent', 'cwhpanel-worker', 'cwhpanel-mail-policy']
+            );
+        }
+        return array_merge(
+            ['nginx', 'php-fpm', 'mariadb', 'pdns', 'postfix', 'dovecot'],
+            $spam,
+            ['vsftpd', self::clamdServiceFor($family), 'clamav-freshclam', self::cronServiceFor($family), 'sshd',
+             'cwhpanel-agent', 'cwhpanel-worker', 'cwhpanel-mail-policy']
+        );
+    }
+
+    /** @return array<int,string> */
+    public static function serviceUnits(): array
+    {
+        return self::serviceUnitsFor(self::family());
+    }
+
     public static function serviceManager(): string
     {
         return 'systemd';
@@ -116,22 +202,35 @@ final class Platform
      */
     public static function paths(): array
     {
+        $debian = self::family() === 'debian';
+        $sys = self::phpPathsFor(self::family(), '84');
         return [
-            'php_fpm_dir' => '/etc/php-fpm.d',
+            'php_fpm_dir' => $debian ? $sys['pool_dir'] : '/etc/php-fpm.d',
             'php_fpm_runtime' => '/run/php-fpm',
-            'php_ini' => '/etc/php.ini',
-            'php_cli' => '/usr/bin/php',
-            'php_fpm' => '/usr/sbin/php-fpm',
-            'remi_root' => '/opt/remi',
-            'remi_etc' => '/etc/opt/remi',
+            'php_ini' => $debian ? $sys['ini'] : '/etc/php.ini',
+            'php_cli' => $debian ? $sys['cli'] : '/usr/bin/php',
+            'php_fpm' => $debian ? $sys['fpm'] : '/usr/sbin/php-fpm',
+            'remi_root' => $debian ? '/usr' : '/opt/remi',
+            'remi_etc' => $debian ? '/etc/php' : '/etc/opt/remi',
             'nginx_conf' => '/etc/nginx/conf.d',
             'postfix' => '/etc/postfix',
             'dovecot' => '/etc/dovecot',
-            'pdns' => '/etc/pdns',
+            'pdns' => self::pdnsConfDir(),
             'backups' => '/var/backups',
             'panel_ssl' => '/etc/cwhpanel/ssl',
             'account_home' => '/home',
         ];
+    }
+
+    /** Local MariaDB/MySQL unix socket path (Debian /run/mysqld, EL /var/lib/mysql). */
+    public static function mysqlSocket(): string
+    {
+        foreach (['/run/mysqld/mysqld.sock', '/var/lib/mysql/mysql.sock'] as $sock) {
+            if (file_exists($sock)) {
+                return $sock;
+            }
+        }
+        return self::family() === 'debian' ? '/run/mysqld/mysqld.sock' : '/var/lib/mysql/mysql.sock';
     }
 
     /** Apache module directory for this distro family. */
@@ -140,32 +239,63 @@ final class Platform
         return self::family() === 'debian' ? '/usr/lib/apache2/modules' : '/usr/lib64/httpd/modules';
     }
 
+    /** Panel PHP id ("74".."86") -> dotted version ("7.4".."8.6"). */
+    public static function phpDottedVersion(string $id): string
+    {
+        return (strlen($id) === 2 && ctype_digit($id)) ? $id[0] . '.' . $id[1] : $id;
+    }
+
+    /**
+     * PHP binary/config paths for a distro family + panel version id. Pure
+     * lookup so tests can assert the Debian/Sury layout on an EL host too.
+     *
+     * @return array{cli:string,fpm:string,ini:string,pool_dir:string}
+     */
+    public static function phpPathsFor(string $family, string $id): array
+    {
+        if ($family === 'debian') {
+            $ver = self::phpDottedVersion($id);
+            return [
+                'cli' => '/usr/bin/php' . $ver,
+                'fpm' => '/usr/sbin/php-fpm' . $ver,
+                'ini' => '/etc/php/' . $ver . '/fpm/php.ini',
+                'pool_dir' => '/etc/php/' . $ver . '/fpm/pool.d',
+            ];
+        }
+        if ($id === '84') {
+            return [
+                'cli' => '/usr/bin/php',
+                'fpm' => '/usr/sbin/php-fpm',
+                'ini' => '/etc/php.ini',
+                'pool_dir' => '/etc/php-fpm.d',
+            ];
+        }
+        return [
+            'cli' => '/opt/remi/php' . $id . '/root/usr/bin/php',
+            'fpm' => '/opt/remi/php' . $id . '/root/usr/sbin/php-fpm',
+            'ini' => '/etc/opt/remi/php' . $id . '/php.ini',
+            'pool_dir' => '/etc/opt/remi/php' . $id . '/php-fpm.d',
+        ];
+    }
+
     public static function phpCli(string $id): string
     {
-        return $id === '84'
-            ? self::paths()['php_cli']
-            : self::paths()['remi_root'] . '/php' . $id . '/root/usr/bin/php';
+        return self::phpPathsFor(self::family(), $id)['cli'];
     }
 
     public static function phpFpmBinary(string $id): string
     {
-        return $id === '84'
-            ? self::paths()['php_fpm']
-            : self::paths()['remi_root'] . '/php' . $id . '/root/usr/sbin/php-fpm';
+        return self::phpPathsFor(self::family(), $id)['fpm'];
     }
 
     public static function phpIni(string $id): string
     {
-        return $id === '84'
-            ? self::paths()['php_ini']
-            : self::paths()['remi_etc'] . '/php' . $id . '/php.ini';
+        return self::phpPathsFor(self::family(), $id)['ini'];
     }
 
     public static function phpFpmPoolDir(string $id): string
     {
-        return $id === '84'
-            ? self::paths()['php_fpm_dir']
-            : self::paths()['remi_etc'] . '/php' . $id . '/php-fpm.d';
+        return self::phpPathsFor(self::family(), $id)['pool_dir'];
     }
 
     /** @return array<string,bool> */

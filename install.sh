@@ -29,7 +29,10 @@ detect_fpm_ids() {
     # Prefer a dedicated panel pool; otherwise fall back to any pool with a
     # user/group, then to apache (the Rocky Linux default www pool user).
     conf=""
-    for f in /etc/php-fpm-panel.d/*.conf /etc/php-fpm.d/*panel*.conf /etc/php-fpm.d/www.conf /etc/php-fpm.d/*.conf; do
+    for f in /etc/php/8.4/fpm/pool.d/panel.conf /etc/php/*/fpm/pool.d/panel.conf \
+             /etc/php-fpm-panel.d/*.conf /etc/php-fpm.d/*panel*.conf \
+             /etc/php-fpm.d/www.conf /etc/php-fpm.d/*.conf \
+             /etc/php/8.4/fpm/pool.d/www.conf /etc/php/*/fpm/pool.d/www.conf; do
         [ -f "$f" ] || continue
         if grep -qE '^\s*(user|group)\s*=' "$f"; then conf="$f"; break; fi
     done
@@ -154,9 +157,9 @@ systemctl enable cwhpanel-boot-restore.service >/dev/null 2>&1 || true
 
 echo
 echo "==> 3/4 Enable support daemons (crond, ClamAV, vsftpd, mail)..."
-systemctl enable --now crond >/dev/null 2>&1 || true
+systemctl enable --now crond cron >/dev/null 2>&1 || true
 if command -v freshclam >/dev/null 2>&1; then
-    systemctl enable --now clamd@scan >/dev/null 2>&1 || true
+    systemctl enable --now clamd@scan clamav-daemon >/dev/null 2>&1 || true
     systemctl enable --now clamav-freshclam >/dev/null 2>&1 || true
 fi
 if command -v vsftpd >/dev/null 2>&1; then
@@ -193,6 +196,9 @@ umask 022
 install -m 0644 "$here/deploy/cwhpanel-modsec-logrotate" /etc/logrotate.d/cwhpanel-modsec
 install -m 0644 "$here/deploy/cwhpanel-tmp.sh" /etc/profile.d/cwhpanel-tmp.sh
 install -m 0755 -o root -g root "$here/deploy/cwhpanel-sendmail" /usr/local/sbin/cwhpanel-sendmail
+if [ -e /usr/sbin/sendmail ] && [ ! -L /usr/sbin/sendmail ] && [ ! -e /usr/sbin/sendmail.postfix ]; then
+    mv /usr/sbin/sendmail /usr/sbin/sendmail.postfix
+fi
 ln -sf /usr/local/sbin/cwhpanel-sendmail /usr/sbin/sendmail
 bash "$here/scripts/postfix-submission-sender.sh" >/dev/null 2>&1 || true
 # L-14: per-account application network namespaces (script + host NAT/rules).
@@ -259,7 +265,7 @@ done
 echo
 echo "==> 3c/4 System hardening (PHP version disclosure, backup perms)..."
 # Hide the exact PHP version from responses (all installed PHP trees).
-for ini in /etc/php.ini /etc/opt/remi/php*/php.ini; do
+for ini in /etc/php.ini /etc/opt/remi/php*/php.ini /etc/php/*/fpm/php.ini; do
     [ -f "$ini" ] || continue
     sed -i -E 's/^;?expose_php[[:space:]]*=.*/expose_php = Off/' "$ini"
 done

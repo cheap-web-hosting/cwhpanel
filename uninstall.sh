@@ -32,6 +32,16 @@
 
 set -euo pipefail
 
+# Distro family (Debian/Ubuntu vs EL) drives apt/ufw/service paths.
+OS_FAMILY="el"
+if [ -r /etc/os-release ]; then
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    case "${ID:-} ${ID_LIKE:-}" in
+        *debian*|*ubuntu*) OS_FAMILY="debian" ;;
+    esac
+fi
+
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LIVE_DIR="/opt/cwhpanel"
 YES=0
@@ -148,6 +158,10 @@ else
              /etc/php-fpm-panel.d/panel.conf /etc/php-fpm-panel.conf /etc/systemd/system/php-fpm-panel.service; do
         [ -f "$f" ] && { mkdir -p "$BACKUP_DIR/$(dirname "$f")"; cp -a "$f" "$BACKUP_DIR/$f" 2>/dev/null || true; }
     done
+    for f in /etc/vsftpd.conf /etc/spamassassin/local.cf /etc/clamav/clamav-milter.conf \
+             /etc/nginx/conf.d/panel.conf /etc/php/8.4/fpm/pool.d/panel.conf /etc/powerdns/pdns.conf; do
+        [ -f "$f" ] && { mkdir -p "$BACKUP_DIR/$(dirname "$f")"; cp -a "$f" "$BACKUP_DIR/$f" 2>/dev/null || true; }
+    done
     [ -n "$ENV_FILE" ] && cp -a "$ENV_FILE" "$BACKUP_DIR/panel.env" 2>/dev/null || true
     step "snapshot saved"
 fi
@@ -169,7 +183,7 @@ run systemctl disable opendkim.service
 # respawns pool workers AS THE ACCOUNT USER, so `userdel` always fails with
 # "user is currently used by process" while the pool exists in its runtime
 # config. (Per-account masters are stopped by the cwh-php-* sweep below.)
-for fpm in php-fpm php-fpm-panel php74-php-fpm php80-php-fpm php81-php-fpm \
+for fpm in php-fpm php-fpm-panel php7.4-fpm php8.0-fpm php8.1-fpm php8.2-fpm php8.3-fpm php8.4-fpm php8.5-fpm php8.6-fpm php74-php-fpm php80-php-fpm php81-php-fpm \
            php82-php-fpm php83-php-fpm php84-php-fpm php85-php-fpm php86-php-fpm; do
     run systemctl stop "$fpm"
 done
@@ -262,7 +276,7 @@ remove_account_user() {
         # Last resort: a daemon outside the panel's unit list may be respawning
         # workers as this user (pooled php-fpm is the classic one). Stop the
         # engines, then retry once.
-        for fpm in php-fpm php-fpm-panel php74-php-fpm php80-php-fpm php81-php-fpm \
+        for fpm in php-fpm php-fpm-panel php7.4-fpm php8.0-fpm php8.1-fpm php8.2-fpm php8.3-fpm php8.4-fpm php8.5-fpm php8.6-fpm php74-php-fpm php80-php-fpm php81-php-fpm \
                    php82-php-fpm php83-php-fpm php84-php-fpm php85-php-fpm php86-php-fpm; do
             systemctl stop "$fpm" >/dev/null 2>&1 || true
         done
@@ -297,7 +311,7 @@ else
             # Strip this jail's tagged fstab lines.
             [ -f /etc/fstab ] && sed -i "/cwhpanel-jail:${u}[[:space:]]*$/d; /# cwhpanel-jail:${u}$/d" /etc/fstab
             # Per-account cron spools (both historical names).
-            rm -f "/var/spool/cron/$u" "/var/spool/cron/cwh-$u" 2>/dev/null || true
+            rm -f "/var/spool/cron/$u" "/var/spool/cron/cwh-$u" "/var/spool/cron/crontabs/$u" "/var/spool/cron/crontabs/cwh-$u" 2>/dev/null || true
             # Dedicated panel IPs: account IPv6 + assigned pool IPv4s.
             # Usernames are creation-validated [a-z0-9_-], safe to interpolate.
             for ip6 in $(mysql_root -N -e "USE \`$DB_DATABASE\`; SELECT ipv6_address FROM accounts WHERE username='$u' AND ipv6_address IS NOT NULL AND ipv6_address != ''" 2>/dev/null || true); do
@@ -313,6 +327,7 @@ else
             run rm -rf "/etc/cwhpanel/php/${u}${ver}"
         done
         run rm -f "/etc/php-fpm.d/${u}.conf"
+        run rm -f /etc/php/*/fpm/pool.d/${u}.conf /etc/php/*/fpm/pool.d/${u}_php*.conf
         # Versioned pools live under each Remi tree. Leaving them behind makes
         # the NEXT install's php-fpm daemons fail with "cannot get uid for user
         # '<account>'" (the account is gone) — three dead PHP versions and
@@ -400,7 +415,7 @@ else
             step "[dry-run] would strip the cwhpanel-jail block from sshd_config"
         else
             sed -i '/# BEGIN cwhpanel-jail/,/# END cwhpanel-jail/d' /etc/ssh/sshd_config
-            /usr/sbin/sshd -t 2>/dev/null && systemctl reload-or-restart sshd >/dev/null 2>&1 || true
+            /usr/sbin/sshd -t 2>/dev/null && { systemctl reload-or-restart ssh >/dev/null 2>&1 || systemctl reload-or-restart sshd >/dev/null 2>&1; } || true
             step "sshd jail block removed"
         fi
     fi
@@ -428,7 +443,8 @@ fi
 log "5/12 Remove PHP-FPM pools (/etc/cwhpanel, legacy + panel pools)"
 # ---------------------------------------------------------------------------
 run rm -rf /etc/cwhpanel
-run rm -f /etc/php-fpm.d/panel.conf
+run rm -f /etc/php-fpm.d/panel.conf /etc/php/*/fpm/pool.d/panel.conf
+run rm -f /etc/systemd/system/php*-fpm.service.d/cwhpanel-sockets.conf
 run systemctl disable --now php-fpm-panel.service 2>/dev/null || true
 run rm -f /etc/systemd/system/php-fpm-panel.service
 run rm -rf /etc/php-fpm-panel.d /etc/php-fpm-panel.conf
@@ -477,17 +493,18 @@ if [ "$DRY" = "0" ] && command -v dovecot >/dev/null 2>&1; then
     systemctl reload-or-restart dovecot >/dev/null 2>&1 || true
 fi
 # SpamAssassin: the panel rewrites local.cf wholesale — back up (step 0) and drop it.
-run rm -f /etc/mail/spamassassin/local.cf
+run rm -f /etc/mail/spamassassin/local.cf /etc/spamassassin/local.cf
 # vsftpd: strip only the hostname-TLS block; the base file was panel-written and
 # cannot be restored to stock — it goes away with package erase below.
-if [ -f /etc/vsftpd/vsftpd.conf ] && grep -q "BEGIN cwhpanel-hostname-tls" /etc/vsftpd/vsftpd.conf; then
+for vc in /etc/vsftpd/vsftpd.conf /etc/vsftpd.conf; do
+    [ -f "$vc" ] && grep -q "BEGIN cwhpanel-hostname-tls" "$vc" || continue
     if [ "$DRY" = "1" ]; then
-        step "[dry-run] would strip the cwhpanel-hostname-tls block from vsftpd.conf"
+        step "[dry-run] would strip the cwhpanel-hostname-tls block from $vc"
     else
-        sed -i '/# BEGIN cwhpanel-hostname-tls/,/# END cwhpanel-hostname-tls/d' /etc/vsftpd/vsftpd.conf
+        sed -i '/# BEGIN cwhpanel-hostname-tls/,/# END cwhpanel-hostname-tls/d' "$vc"
         systemctl reload-or-restart vsftpd >/dev/null 2>&1 || true
     fi
-fi
+done
 # ClamAV: drop the panel-appended socket block (it sits at EOF).
 if [ -f /etc/clamd.d/scan.conf ] && grep -q "cwhpanel-managed" /etc/clamd.d/scan.conf; then
     if [ "$DRY" = "1" ]; then
@@ -557,14 +574,25 @@ if command -v firewall-cmd >/dev/null 2>&1; then
             step "firewalld not running, skipping"
         fi
     fi
+elif command -v ufw >/dev/null 2>&1; then
+    if [ "$DRY" = "1" ]; then
+        step "[dry-run] would remove ufw panel port rules (SSH kept)"
+    else
+        for p in 80/tcp 443/tcp 25/tcp 465/tcp 587/tcp 110/tcp 143/tcp 993/tcp 995/tcp 53/tcp 53/udp 21/tcp 30000:30100/tcp; do
+            ufw --force delete allow "$p" >/dev/null 2>&1 || true
+        done
+        step "ufw panel port rules removed (other rules untouched)"
+    fi
 else
-    step "firewall-cmd missing, skipping"
+    step "firewall-cmd/ufw missing, skipping"
 fi
 
 # ---------------------------------------------------------------------------
 log "9/12 Remove SELinux policy + restore hardened defaults"
 # ---------------------------------------------------------------------------
-if [ -x "$HERE/agent/selinux/setup.sh" ]; then
+if [ ! -d /sys/fs/selinux ]; then
+    step "SELinux not present on this host, skipping policy unload"
+elif [ -x "$HERE/agent/selinux/setup.sh" ]; then
     if [ "$DRY" = "1" ]; then
         step "[dry-run] would run agent/selinux/setup.sh --unload"
     elif ( cd "$HERE/agent/selinux" && bash setup.sh --unload ); then
@@ -652,7 +680,10 @@ else
           /etc/nginx/conf.d/panel.conf /etc/nginx/conf.d/php-fpm.conf \
           /etc/nginx/conf.d/hosting-*.conf 2>/dev/null || true
     rm -f /etc/nginx/conf.d/panel.conf.bak-* /etc/nginx/conf.d/*.conf.bak-* 2>/dev/null || true
-    rm -rf /etc/modsecurity 2>/dev/null || true
+    # Keep the package-owned /etc/modsecurity/crs conffile dir (deleting it
+    # made a later apt reinstall of modsecurity-crs omit crs-setup.conf and
+    # nginx -t fail on the WAF include). Remove only panel top-level confs.
+    rm -f /etc/modsecurity/*.conf 2>/dev/null || true
 fi
 # cwhpanel-nginx-configs
 run rm -f /var/log/cwhpanel-renew.log /var/log/cwhpanel-appcatalog.log /var/log/cwhpanel-hostname-tls.log /var/log/cwhpanel-backup.log /var/log/cwhpanel-ftp-quota.log
@@ -662,7 +693,11 @@ run rm -f /var/log/cwhpanel-renew.log /var/log/cwhpanel-appcatalog.log /var/log/
 # removed panel code is not left wrapping sendmail.
 if [ -L /usr/sbin/sendmail ] && [ "$(readlink -f /usr/sbin/sendmail 2>/dev/null)" = "/usr/local/sbin/cwhpanel-sendmail" ]; then
     if [ "$DRY" = "1" ]; then
-        step "[dry-run] would restore /usr/sbin/sendmail -> /usr/sbin/sendmail.postfix"
+        step "[dry-run] would restore /usr/sbin/sendmail"
+    elif [ "$OS_FAMILY" = "debian" ] && [ -f /usr/sbin/sendmail.postfix ]; then
+        rm -f /usr/sbin/sendmail
+        mv /usr/sbin/sendmail.postfix /usr/sbin/sendmail
+        step "restored /usr/sbin/sendmail (Debian postfix binary)"
     else
         ln -sf /usr/sbin/sendmail.postfix /usr/sbin/sendmail
         step "restored /usr/sbin/sendmail"
@@ -722,6 +757,21 @@ log "12/12 Erase hosting-stack DNF packages"
 # ---------------------------------------------------------------------------
 if [ "$KEEP_PKGS" = "1" ]; then
     step "skipped (--keep-packages)"
+elif [ "$OS_FAMILY" = "debian" ]; then
+    DEB_PKGS="$(dpkg-query -W -f='${Package}\n' 2>/dev/null | grep -E '^(nginx|libnginx-mod-http-modsecurity|modsecurity-crs|apache2|mariadb-server|mariadb-client|pdns-server|pdns-backend-mysql|postfix|dovecot-.*|spamassassin|spamass-milter|clamav|clamav-daemon|clamav-freshclam|clamav-milter|vsftpd|opendkim|opendkim-tools|php[0-9]+\.[0-9]+-.*)$' | sort -u | tr '\n' ' ' || true)"
+    if [ "$DRY" = "1" ]; then
+        step "[dry-run] would apt-get remove: $DEB_PKGS"
+    else
+        if [ -n "$DEB_PKGS" ]; then
+            # shellcheck disable=SC2086
+            DEBIAN_FRONTEND=noninteractive apt-get -y -qq remove $DEB_PKGS >/dev/null 2>&1 || warn "apt-get remove exited non-zero; continuing"
+        fi
+        step "hosting-stack packages removed (Debian/Ubuntu)"
+        if [ "$KEEP_DB" = "0" ]; then
+            run rm -rf /var/lib/mysql
+            step "mariadb data dir removed"
+        fi
+    fi
 else
     PKGS="nginx nginx-mod-modsecurity mod_security_crs
         php php-fpm php-cli php-mysqlnd php-gd php-intl php-mbstring php-xml php-pecl-zip php-process php-opcache php-imap
@@ -768,10 +818,16 @@ else
     done
     rm -f "$SYSUNIT/nginx.service.d/cwhpanel-nofile.conf" 2>/dev/null || true
     rmdir "$SYSUNIT/nginx.service.d" 2>/dev/null || true
-    rm -f "$SYSUNIT/crond.service.d/cwhpanel-watchdog.conf" 2>/dev/null || true
-    rmdir "$SYSUNIT/crond.service.d" 2>/dev/null || true
+    rm -f "$SYSUNIT/crond.service.d/cwhpanel-watchdog.conf" "$SYSUNIT/cron.service.d/cwhpanel-watchdog.conf" 2>/dev/null || true
+    rmdir "$SYSUNIT/crond.service.d" "$SYSUNIT/cron.service.d" 2>/dev/null || true
+    for sd in "$SYSUNIT"/php*-fpm.service.d; do
+        [ -d "$sd" ] || continue
+        rm -f "$sd/cwhpanel-sockets.conf" 2>/dev/null || true
+        rmdir "$sd" 2>/dev/null || true
+    done
 
     rm -f /etc/my.cnf.d/99-cwhpanel-tuning.cnf /etc/my.cnf.d/cwhpanel-bind.cnf 2>/dev/null || true
+    rm -f /etc/mysql/mariadb.conf.d/60-cwhpanel-bind.cnf /etc/mysql/conf.d/cwhpanel-bind.cnf 2>/dev/null || true
     rm -f /etc/logrotate.d/cwhpanel-modsec 2>/dev/null || true
     rm -f /etc/profile.d/cwhpanel-tmp.sh 2>/dev/null || true
     rm -f /etc/sysctl.d/99-cwhpanel.conf /etc/sysctl.d/99-cwhpanel-appnet.conf 2>/dev/null || true
@@ -784,6 +840,7 @@ else
         rm -f /etc/opendkim.conf 2>/dev/null || true
     fi
     rm -f /etc/pdns/cwhpanel-tuning.conf /etc/pdns/pdns.conf /etc/pdns/pdns.conf.rpmsave 2>/dev/null || true
+    rm -f /etc/powerdns/pdns.conf 2>/dev/null || true
     rm -f /etc/php.d/99-cwhpanel-opcache.ini 2>/dev/null || true
     rm -rf /etc/netns/cwh-* 2>/dev/null || true
     # Live app network namespaces (mount units under /run/netns). They vanish on
@@ -798,7 +855,7 @@ else
     # Orphan FPM pools: a pool file whose `user =` no longer exists stops the
     # whole daemon for that PHP version ("cannot get uid for user"), so a stale
     # one from any past install must go. www.conf and pools of live users stay.
-    for d in /etc/php-fpm.d /etc/opt/remi/php*/php-fpm.d; do
+    for d in /etc/php-fpm.d /etc/opt/remi/php*/php-fpm.d /etc/php/*/fpm/pool.d; do
         [ -d "$d" ] || continue
         for pc in "$d"/*.conf; do
             [ -f "$pc" ] || continue

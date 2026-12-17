@@ -303,6 +303,9 @@ class PhpVersionsService
             foreach (preg_split('/\s+/', trim($raw)) as $line) {
                 if (preg_match('#/opt/remi/php(\d{2})/root/usr/sbin/php-fpm#', $line, $m)) {
                     $out[$m[1]] = self::AVAILABLE[$m[1]] ?? ($m[1][0] . '.' . $m[1][1]);
+                } elseif (preg_match('#/usr/sbin/php-fpm(\d)\.(\d+)$#', $line, $m)) {
+                    $id = $m[1] . $m[2];
+                    $out[$id] = self::AVAILABLE[$id] ?? ($m[1] . '.' . $m[2]);
                 }
             }
         } catch (\Throwable $e) {

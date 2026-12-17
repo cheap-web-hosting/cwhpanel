@@ -149,7 +149,7 @@ class AdminApplicationController extends ApplicationControllerBase
     {
         $runtime = (string) $request->input('runtime', '');
         $version = (string) $request->input('version', '');
-        if (!isset(\Modules\Applications\Services\AppService::RUNTIMES[$runtime][$version])) {
+        if (!isset(\Modules\Applications\Services\AppService::versionsFor($runtime)[$version])) {
             app('session')->flash('error', 'Unknown runtime version.');
             return Response::redirect('/admin/runtimes');
         }

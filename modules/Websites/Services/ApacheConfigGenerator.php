@@ -33,7 +33,7 @@ class ApacheConfigGenerator
         $base = '/home/' . $username . '/web/apache';
         $lines = [];
         $lines[] = '# cwhpanel-backend apache ' . $username . ' ' . $port;
-        $lines[] = 'ServerRoot "/etc/httpd"';
+        $lines[] = 'ServerRoot "' . \App\Foundation\Platform\Platform::apacheServerRoot() . '"';
         $lines[] = 'Listen 127.0.0.1:' . $port;
         $lines[] = 'PidFile ' . $base . '/logs/httpd.pid';
         $lines[] = 'ErrorLog ' . $base . '/logs/error.log';
@@ -50,6 +50,11 @@ class ApacheConfigGenerator
         $lines[] = 'KeepAliveTimeout 5';
         $moduleDir = \App\Foundation\Platform\Platform::apacheModulesDir();
         foreach (self::MODULES as $module) {
+            // Debian/Ubuntu compile some modules in statically (unixd,
+            // log_config, logio) and ship no .so; loading them fails hard.
+            if (!is_file($moduleDir . '/' . $module)) {
+                continue;
+            }
             $directive = preg_replace('/^mod_/', '', $module);
             $directive = preg_replace('/\.so$/', '_module', $directive);
             $lines[] = 'LoadModule ' . $directive . ' ' . $moduleDir . '/' . $module;
