@@ -644,6 +644,8 @@ systemctl try-restart php-fpm php74-php-fpm php80-php-fpm php81-php-fpm php82-ph
 # panel can list sizes and stream downloads (app-level ownership checks gate
 # which row/artifact a customer may fetch). Not world-accessible.
 install -d -m 0750 -o root -g cwhpanel-panel /var/backups
+install -d -m 0770 -o root -g cwhpanel-panel /var/lib/cwhpanel /var/lib/cwhpanel/appinstaller
+install -d -m 0750 -o root -g cwhpanel-panel /var/lib/cwhpanel/updates
 step "system hardening applied (expose_php=Off, /var/backups 0750 root:cwhpanel-panel)"
 
 # PHP session dirs must be world-writable+sticky (1733, Debian layout):

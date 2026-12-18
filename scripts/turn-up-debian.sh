@@ -588,6 +588,10 @@ for ini in /etc/php/8.4/fpm/php.ini /etc/php/8.4/cli/php.ini; do
     [ -f "$ini" ] && sed -i -E 's/^;?expose_php[[:space:]]*=.*/expose_php = Off/' "$ini" || true
 done
 install -d -m 0750 -o root -g cwhpanel-panel /var/backups
+# Panel update staging + app-installer download staging: root panel group
+# writable (panel fetches signed releases; worker starts app downloads).
+install -d -m 0770 -o root -g cwhpanel-panel /var/lib/cwhpanel /var/lib/cwhpanel/appinstaller
+install -d -m 0750 -o root -g cwhpanel-panel /var/lib/cwhpanel/updates
 systemctl try-restart php8.4-fpm >/dev/null 2>&1 || true
 
 # ---------------------------------------------------------------------------
