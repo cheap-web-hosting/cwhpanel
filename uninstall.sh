@@ -734,7 +734,8 @@ log "11/12 Remove panel units, binary, trees, web add-ons"
 # AppArmor profiles + systemd drop-ins (Ubuntu/Debian).
 if [ -d /etc/apparmor.d ]; then
     for prof in /etc/apparmor.d/cwhpanel-mail-policy /etc/apparmor.d/cwhpanel-worker \
-                /etc/apparmor.d/cwhpanel-agent; do
+                /etc/apparmor.d/cwhpanel-agent /etc/apparmor.d/cwhpanel-watchdog \
+                /etc/apparmor.d/cwhpanel-boot-restore; do
         [ -f "$prof" ] || continue
         if command -v apparmor_parser >/dev/null 2>&1; then run apparmor_parser -R "$prof"; fi
         run rm -f "$prof"
@@ -751,6 +752,9 @@ fi
 run rm -f /etc/systemd/system/cwhpanel-agent.service.d/cwhpanel-apparmor.conf
 run rm -f /etc/systemd/system/cwhpanel-worker.service.d/cwhpanel-apparmor.conf
 run rm -f /etc/systemd/system/cwhpanel-mail-policy.service.d/cwhpanel-apparmor.conf
+run rm -f /etc/systemd/system/cwhpanel-watchdog.service.d/cwhpanel-apparmor.conf
+run rm -f /etc/systemd/system/cwhpanel-boot-restore.service.d/cwhpanel-apparmor.conf
+run rm -rf /etc/systemd/system/cwhpanel-watchdog.service.d /etc/systemd/system/cwhpanel-boot-restore.service.d
 run rm -f /etc/systemd/system/cwhpanel-agent.service
 run rm -rf /etc/systemd/system/cwhpanel-agent.service.d
 run rm -f /etc/systemd/system/cwhpanel-worker.service

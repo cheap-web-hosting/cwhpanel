@@ -103,6 +103,16 @@ if [ -d /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparm
     mkdir -p /etc/systemd/system/cwhpanel-agent.service.d
     printf '[Service]\nAppArmorProfile=cwhpanel-agent\n' > /etc/systemd/system/cwhpanel-agent.service.d/cwhpanel-apparmor.conf
     chmod 640 /etc/systemd/system/cwhpanel-agent.service.d/cwhpanel-apparmor.conf 2>/dev/null || true
+    for _svc in cwhpanel-watchdog cwhpanel-boot-restore; do
+        if [ -f "$here/../deploy/apparmor/$_svc" ]; then
+            install -m 0644 "$here/../deploy/apparmor/$_svc" "/etc/apparmor.d/$_svc"
+            if command -v apparmor_parser >/dev/null 2>&1; then
+                apparmor_parser -r "/etc/apparmor.d/$_svc" >/dev/null 2>&1 || true
+            fi
+            mkdir -p "/etc/systemd/system/${_svc}.service.d"
+            printf '[Service]\nAppArmorProfile=%s\n' "$_svc" > "/etc/systemd/system/${_svc}.service.d/cwhpanel-apparmor.conf"
+        fi
+    done
 fi
 
 systemctl daemon-reload

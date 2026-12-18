@@ -588,6 +588,14 @@ if [ -d /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparm
         printf '[Service]\nAppArmorProfile=cwhpanel-agent\n' > /etc/systemd/system/cwhpanel-agent.service.d/cwhpanel-apparmor.conf
         chmod 640 /etc/systemd/system/cwhpanel-agent.service.d/cwhpanel-apparmor.conf 2>/dev/null || true
     fi
+    for _svc in cwhpanel-watchdog cwhpanel-boot-restore; do
+        if [ -f "$LIVE_DIR/deploy/apparmor/$_svc" ]; then
+            install -m 0644 "$LIVE_DIR/deploy/apparmor/$_svc" "/etc/apparmor.d/$_svc"
+            apparmor_parser -r "/etc/apparmor.d/$_svc" >/dev/null 2>&1 || warn "$_svc profile load failed"
+            install -d -m 0755 "/etc/systemd/system/${_svc}.service.d"
+            printf '[Service]\nAppArmorProfile=%s\n' "$_svc" > "/etc/systemd/system/${_svc}.service.d/cwhpanel-apparmor.conf"
+        fi
+    done
     systemctl daemon-reload >/dev/null 2>&1 || true
 fi
 systemctl restart cwhpanel-agent.service >/dev/null 2>&1 || true

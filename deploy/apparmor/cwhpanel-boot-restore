@@ -1,0 +1,65 @@
+#include <tunables/global>
+
+# Boot-time restore runner (systemd oneshot after boot): restores transient
+# per-account workers/backends/apps/IP binds through agent-socket provisioning
+# and re-applies UFW SMTP egress rules. Confines the root PHP CLI process.
+profile cwhpanel-boot-restore flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+  #include <abstractions/nameservice>
+
+  capability chown,
+  capability dac_override,
+  capability dac_read_search,
+  capability setuid,
+  capability setgid,
+  capability kill,
+  capability net_bind_service,
+  capability sys_resource,
+  capability audit_write,
+
+  /usr/bin/php* rix,
+  /usr/** r,
+  /usr/lib/** mr,
+  /usr/lib64/** mr,
+  /lib/** mr,
+  /lib64/** mr,
+  /usr/share/** r,
+  /etc/ r,
+  /etc/** r,
+  deny /etc/shadow rwk,
+  deny /etc/gshadow rwk,
+  deny /etc/ssh/ssh_host_* rwklmx,
+  deny /etc/cwhpanel/dkim/** rwklmx,
+  deny /root/** rwklmx,
+  deny /var/lib/mysql/** rwklmx,
+  deny /var/lib/postgresql/** rwklmx,
+  deny /var/backups/** rwklmx,
+
+  /opt/cwhpanel r,
+  /opt/cwhpanel/** rwk,
+  /var/lib/cwhpanel rwk,
+  /var/lib/cwhpanel/ rwk,
+  /var/lib/cwhpanel/** rwklm,
+  /var/log/ r,
+  /var/log/** rwk,
+  /run/ rwk,
+  /run/** rwk,
+  /tmp/ rwk,
+  /tmp/** rwk,
+  /var/tmp/ rwk,
+  /var/tmp/** rwk,
+  /dev/ rw,
+  /dev/** rw,
+  /dev/shm/** rwk,
+  /proc/ r,
+  /proc/** r,
+  /sys/ r,
+  /sys/** r,
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network unix stream,
+  network unix dgram,
+}
