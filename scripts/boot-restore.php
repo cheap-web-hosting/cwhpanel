@@ -184,5 +184,36 @@ foreach ($db->select("SELECT a.* FROM `applications` a WHERE a.`status` = 'runni
     }
 }
 
-echo "boot-restore: {$workers} workers, {$apps} apps ({$workerFail} worker failures, {$appFail} app failures)\n";
-exit(($workerFail + $appFail) > 0 ? 1 : 0);
+// UFW/iptables SMTP owner-match egress rules are ephemeral (firewalld rich
+// rules are --permanent). Re-apply them for every hosting account with a live
+// system user; the agent op deletes-then-inserts so it is idempotent.
+$egress = 0;
+$egressFail = 0;
+try {
+    if (\App\Foundation\Platform\Platform::firewall() === 'ufw') {
+        foreach ($db->select("SELECT `username` FROM `accounts` WHERE `status` IN ('active','suspended')") as $a) {
+            $u = (string) ($a['username'] ?? '');
+            if ($u === '' || posix_getpwnam($u) === false) {
+                continue;
+            }
+            try {
+                $r = app('provisioning')->execute('firewall.smtp.egress.block', ['account' => $u]);
+                if (($r['status'] ?? '') === 'success') {
+                    echo "smtp egress blocked: {$u}\n";
+                    $egress++;
+                } else {
+                    echo "smtp egress FAILED: {$u}\n";
+                    $egressFail++;
+                }
+            } catch (\Throwable $e) {
+                echo "smtp egress FAILED: {$u}: " . substr($e->getMessage(), 0, 150) . "\n";
+                $egressFail++;
+            }
+        }
+    }
+} catch (\Throwable $e) {
+    echo "smtp egress restore skipped: " . substr($e->getMessage(), 0, 150) . "\n";
+}
+
+echo "boot-restore: {$workers} workers, {$apps} apps, {$egress} smtp-egress ({$workerFail} worker failures, {$appFail} app failures, {$egressFail} egress failures)\n";
+exit(($workerFail + $appFail + $egressFail) > 0 ? 1 : 0);

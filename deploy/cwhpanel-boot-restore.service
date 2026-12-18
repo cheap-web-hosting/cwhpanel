@@ -1,6 +1,6 @@
 [Unit]
 Description=cwhpanel restore transient units after boot (nginx workers, apps)
-After=network.target mariadb.service cwhpanel-agent.service
+After=network.target mariadb.service cwhpanel-agent.service ufw.service
 Wants=mariadb.service cwhpanel-agent.service
 
 [Service]

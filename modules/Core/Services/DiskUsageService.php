@@ -94,7 +94,7 @@ class DiskUsageService
     }
 
     /**
-     * XFS quota usage/limits for an account (bytes + inodes), from the agent's
+     * User quota usage/limits for an account (bytes + inodes), from the agent's
      * `quota.usage` op. Null when the agent is unreachable or the filesystem
      * carries no user quota (callers show "not measured", never fake zeros).
      *
@@ -111,11 +111,26 @@ class DiskUsageService
         } catch (\Throwable $e) {
             return null;
         }
-        $out = trim((string) ($result['output'] ?? ''));
-        if (($result['status'] ?? '') !== 'success' || $out === '') {
+        if (($result['status'] ?? '') !== 'success') {
             return null;
         }
-        if (preg_match('/^\s*\S+\s+(\d+)\s+(\d+)\s+(\d+)\s+(?:\S+\s+)?(\d+)\s+(\d+)\s+(\d+)/m', $out, $m) !== 1) {
+        return self::parseQuotaOutput((string) ($result['output'] ?? ''));
+    }
+
+    /**
+     * Parse `quota -u <user>` output (quota-tools on XFS and ext4). The used
+     * columns carry a `*`/`+` marker once a soft/hard limit is exceeded — the
+     * exact moment the UI needs the numbers — so tolerate the suffix.
+     *
+     * @return array{block_used:int, block_soft:int, block_hard:int, inode_used:int, inode_soft:int, inode_hard:int}|null
+     */
+    public static function parseQuotaOutput(string $out): ?array
+    {
+        $out = trim($out);
+        if ($out === '') {
+            return null;
+        }
+        if (preg_match('/^\s*\S+\s+(\d+)[*+]?\s+(\d+)\s+(\d+)\s+(?:\S+\s+)?(\d+)[*+]?\s+(\d+)\s+(\d+)/m', $out, $m) !== 1) {
             return null;
         }
 

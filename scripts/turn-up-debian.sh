@@ -133,6 +133,18 @@ apt_install php8.4-fpm php8.4-cli php8.4-common php8.4-mysql php8.4-gd php8.4-mb
     php8.4-gmp php8.4-ldap php8.4-pgsql php8.4-snmp php8.4-soap php8.4-tidy php8.4-imap \
     php8.4-curl php8.4-apcu php8.4-memcached php8.4-imagick 2>/dev/null || \
     die "PHP 8.4 packages not available (check the Sury/ondrej repo)"
+# ext4 user quotas need quota_v2 from linux-modules-extra (minimal cloud
+# images ship only linux-modules). Best-effort for the running kernel; if the
+# image kernel is stale, install the newest available modules-extra so quotas
+# activate after the reboot into that kernel.
+if ! modinfo -k "$(uname -r)" quota_v2 >/dev/null 2>&1; then
+    _qpkg="linux-modules-extra-$(uname -r)"
+    if ! dpkg -s "$_qpkg" >/dev/null 2>&1; then
+        apt-get install -y -qq "$_qpkg" >/dev/null 2>&1 \
+            || apt-get install -y -qq "linux-modules-extra-$(ls /lib/modules | grep -E '^[0-9]' | sort -V | tail -1)" >/dev/null 2>&1 \
+            || warn "linux-modules-extra unavailable (ext4 quotas need it after kernel update)"
+    fi
+fi
 # Shared PHP-FPM AppArmor profile (panel + pooled pools). Load it before the
 # panel pool starts and add drop-ins to every installed phpX.Y-fpm daemon.
 if [ -d /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = "Y" ]; then
@@ -456,6 +468,75 @@ chmod 600 "$here/.env"
 chown root:cwhpanel-panel "$LIVE_DIR/.env" 2>/dev/null || true
 chmod 640 "$LIVE_DIR/.env" 2>/dev/null || true
 mkdir -p "$LIVE_DIR/storage/logs"
+# ---------------------------------------------------------------------------
+# Disk quotas (ext4/xfs): package disk_quota_mb must be enforced by the
+# filesystem, not display-only. Root needs usrquota at mount time: persist via
+# /etc/fstab + rootflags=usrquota, activate live when the kernel has quota_v2
+# (ext4), else install a boot-time init unit for the next reboot.
+# ---------------------------------------------------------------------------
+_ROOT_FS="$(findmnt -no FSTYPE / 2>/dev/null || true)"
+if [ "$_ROOT_FS" = "ext4" ] || [ "$_ROOT_FS" = "xfs" ]; then
+    if [ -f /etc/fstab ] && ! awk '$2=="/" && $4 ~ /(^|,)usrquota(,|$)/ {f=1} END{exit !f}' /etc/fstab; then
+        cp -a /etc/fstab /root/fstab.pre-cwhpanel-quota 2>/dev/null || true
+        awk 'BEGIN{OFS=" "} $2=="/" && $4 !~ /(^|,)usrquota(,|$)/ {$4=$4",usrquota"} {print}' /etc/fstab > /etc/fstab.cwhnew \
+            && mv /etc/fstab.cwhnew /etc/fstab
+        findmnt --verify >/dev/null 2>&1 || warn "fstab verify failed after usrquota patch (backup /root/fstab.pre-cwhpanel-quota)"
+    fi
+    if ! grep -q 'rootflags=[^"]*usrquota' /etc/default/grub 2>/dev/null \
+       && [ ! -f /etc/default/grub.d/99-cwhpanel-quota.cfg ]; then
+        cp -a /etc/default/grub /root/grub.pre-cwhpanel-quota 2>/dev/null || true
+        if [ -d /etc/default/grub.d ]; then
+            # Ubuntu cloud images override GRUB_CMDLINE_LINUX_DEFAULT from
+            # /etc/default/grub.d/50-cloudimg-settings.cfg; a 99- file runs last.
+            cat > /etc/default/grub.d/99-cwhpanel-quota.cfg <<'GRUBQ'
+GRUB_CMDLINE_LINUX_DEFAULT="${GRUB_CMDLINE_LINUX_DEFAULT:-} rootflags=usrquota"
+GRUBQ
+        elif [ -f /etc/default/grub ]; then
+            if grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub; then
+                sed -i -E 's/^(GRUB_CMDLINE_LINUX_DEFAULT=")([^"]*)"/\1\2 rootflags=usrquota"/' /etc/default/grub
+            else
+                printf 'GRUB_CMDLINE_LINUX_DEFAULT="quiet splash rootflags=usrquota"\n' >> /etc/default/grub
+            fi
+        fi
+        if command -v update-grub >/dev/null 2>&1; then
+            update-grub >/dev/null 2>&1 || warn "update-grub failed after rootflags=usrquota"
+        fi
+    fi
+
+    _quota_active=0
+    if findmnt -no OPTIONS / | grep -qE '(^|,)usrquota(,|$)'; then
+        _quota_active=1
+    elif [ "$_ROOT_FS" = "ext4" ] && modinfo -k "$(uname -r)" quota_v2 >/dev/null 2>&1; then
+        if mount -o remount,usrquota / >/dev/null 2>&1; then
+            [ -f /aquota.user ] || quotacheck -cum / >/dev/null 2>&1 || true
+            quotaon / >/dev/null 2>&1 || true
+            if findmnt -no OPTIONS / | grep -qE '(^|,)usrquota(,|$)'; then
+                _quota_active=1
+            fi
+        fi
+    fi
+    if [ "$_quota_active" = "1" ]; then
+        step "disk quotas active on / ($_ROOT_FS usrquota)"
+    else
+        if [ "$_ROOT_FS" = "ext4" ] && command -v quotacheck >/dev/null 2>&1; then
+            cat > /etc/systemd/system/cwhpanel-quota-init.service <<'UNIT'
+[Unit]
+Description=cwhpanel ext4 user quota initialization
+After=local-fs.target systemd-remount-fs.service
+Before=cwhpanel-agent.service cwhpanel-worker.service php8.4-fpm.service nginx.service
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'findmnt -no OPTIONS / | grep -q usrquota || exit 0; [ -f /aquota.user ] || quotacheck -cum / >/dev/null 2>&1 || true; quotaon / >/dev/null 2>&1 || true'
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target
+UNIT
+            systemctl daemon-reload >/dev/null 2>&1 || true
+            systemctl enable cwhpanel-quota-init.service >/dev/null 2>&1 || true
+        fi
+        warn "disk quotas NOT active yet on / ($_ROOT_FS) — install linux-modules-extra for the booted kernel and reboot (fstab/rootflags patched)"
+    fi
+fi
 chown -R cwhpanel-panel:cwhpanel-panel "$LIVE_DIR/storage" 2>/dev/null || true
 chown root:cwhpanel-panel "$LIVE_DIR/.env" "$LIVE_DIR/storage" 2>/dev/null || true
 
