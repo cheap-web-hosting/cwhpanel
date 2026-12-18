@@ -783,7 +783,7 @@ log "12/12 Erase hosting-stack DNF packages"
 if [ "$KEEP_PKGS" = "1" ]; then
     step "skipped (--keep-packages)"
 elif [ "$OS_FAMILY" = "debian" ]; then
-    DEB_PKGS="$(dpkg-query -W -f='${Package}\n' 2>/dev/null | grep -E '^(nginx|libnginx-mod-http-modsecurity|modsecurity-crs|apache2|mariadb-server|mariadb-client|pdns-server|pdns-backend-mysql|postfix|dovecot-.*|spamassassin|spamass-milter|clamav|clamav-daemon|clamav-freshclam|clamav-milter|vsftpd|opendkim|opendkim-tools|php[0-9]+\.[0-9]+-.*)$' | sort -u | tr '\n' ' ' || true)"
+    DEB_PKGS="$(dpkg-query -W -f='${Package}\n' 2>/dev/null | grep -E '^(nginx|libnginx-mod-http-modsecurity|modsecurity-crs|apache2|mariadb-server|mariadb-client|pdns-server|pdns-backend-mysql|postfix|dovecot-.*|spamassassin|spamass-milter|spamd|sa-compile|clamav|clamav-daemon|clamav-freshclam|clamav-milter|vsftpd|opendkim|opendkim-tools|php[0-9]+\.[0-9]+-.*)$' | sort -u | tr '\n' ' ' || true)"
     if [ "$DRY" = "1" ]; then
         step "[dry-run] would apt-get remove: $DEB_PKGS"
     else
