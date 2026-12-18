@@ -479,6 +479,20 @@ step "panel php-fpm pool installed (Sury 8.4)"
 # ---------------------------------------------------------------------------
 log "6/7 Panel services (agent + worker + mail-policy)"
 ( cd "$LIVE_DIR" && bash ./install.sh --prod ) || die "install.sh failed"
+# AppArmor profile for the Postfix policy daemon (root, untrusted SMTP input).
+if [ -d /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = "Y" ]    && [ -f "$LIVE_DIR/deploy/apparmor/cwhpanel-mail-policy" ]; then
+    install -m 0644 "$LIVE_DIR/deploy/apparmor/cwhpanel-mail-policy" /etc/apparmor.d/cwhpanel-mail-policy
+    apparmor_parser -r /etc/apparmor.d/cwhpanel-mail-policy >/dev/null 2>&1 || warn "cwhpanel-mail-policy profile load failed"
+    install -d -m 0755 /etc/systemd/system/cwhpanel-mail-policy.service.d
+    printf '[Service]\nAppArmorProfile=cwhpanel-mail-policy\n' > /etc/systemd/system/cwhpanel-mail-policy.service.d/cwhpanel-apparmor.conf
+    if [ -f "$LIVE_DIR/deploy/apparmor/cwhpanel-worker" ]; then
+        install -m 0644 "$LIVE_DIR/deploy/apparmor/cwhpanel-worker" /etc/apparmor.d/cwhpanel-worker
+        apparmor_parser -r /etc/apparmor.d/cwhpanel-worker >/dev/null 2>&1 || warn "cwhpanel-worker profile load failed"
+        install -d -m 0755 /etc/systemd/system/cwhpanel-worker.service.d
+        printf '[Service]\nAppArmorProfile=cwhpanel-worker\n' > /etc/systemd/system/cwhpanel-worker.service.d/cwhpanel-apparmor.conf
+    fi
+    systemctl daemon-reload >/dev/null 2>&1 || true
+fi
 systemctl restart cwhpanel-agent.service >/dev/null 2>&1 || true
 systemctl restart cwhpanel-worker.service >/dev/null 2>&1 || true
 # Hide PHP version; backups root:cwhpanel-panel 0750.

@@ -1,0 +1,29 @@
+#include <tunables/global>
+profile cwhpanel-mail-policy flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+  #include <abstractions/nameservice>
+  /usr/bin/python3* rix,
+  /usr/lib/python3*/** mr,
+  /usr/lib/python3/dist-packages/** mr,
+  /usr/local/lib/python3*/** mr,
+  /usr/lib/x86_64-linux-gnu/** mr,
+  /usr/lib/locale/** mr,
+  /usr/share/zoneinfo/** r,
+  /etc/ld.so.* r,
+  /etc/localtime r,
+  /etc/nsswitch.conf r,
+  /etc/hosts r,
+  /etc/resolv.conf r,
+  /etc/passwd r,
+  /etc/group r,
+  /etc/ssl/openssl.cnf r,
+  /opt/cwhpanel/ r,
+  /opt/cwhpanel/agent/ r,
+  /opt/cwhpanel/agent/mail-policy.py r,
+  /dev/urandom r,
+  /dev/null rw,
+  /proc/** r,
+  /sys/** r,
+  network inet stream,
+  network inet6 stream,
+}
