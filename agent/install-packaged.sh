@@ -23,6 +23,7 @@ fi
 
 echo "==> Installing binary to /usr/local/sbin/cwhpanel-agent..."
 install -m 0755 "$here/cwhpanel-agent" /usr/local/sbin/cwhpanel-agent
+[ -f "$here/cwhpanel-jail-shell" ] && install -m 0755 "$here/cwhpanel-jail-shell" /usr/local/sbin/cwhpanel-jail-shell || true
 [ -f "$here/cwhpanel-cron-jail" ] && install -m 0755 "$here/cwhpanel-cron-jail" /usr/local/bin/cwhpanel-cron-jail || true
 
 echo "==> Installing unattended-install helpers..."
@@ -91,6 +92,18 @@ fi
 } > /etc/systemd/system/cwhpanel-agent.service.d/override.conf
 chmod 750 /etc/systemd/system/cwhpanel-agent.service.d 2>/dev/null || true
 chmod 640 /etc/systemd/system/cwhpanel-agent.service.d/override.conf 2>/dev/null || true
+
+# AppArmor (Ubuntu/Debian): load the agent profile and attach it to the unit.
+if [ -d /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = "Y" ] \
+   && [ -f "$here/../deploy/apparmor/cwhpanel-agent" ]; then
+    install -m 0644 "$here/../deploy/apparmor/cwhpanel-agent" /etc/apparmor.d/cwhpanel-agent
+    if command -v apparmor_parser >/dev/null 2>&1; then
+        apparmor_parser -r /etc/apparmor.d/cwhpanel-agent >/dev/null 2>&1 || true
+    fi
+    mkdir -p /etc/systemd/system/cwhpanel-agent.service.d
+    printf '[Service]\nAppArmorProfile=cwhpanel-agent\n' > /etc/systemd/system/cwhpanel-agent.service.d/cwhpanel-apparmor.conf
+    chmod 640 /etc/systemd/system/cwhpanel-agent.service.d/cwhpanel-apparmor.conf 2>/dev/null || true
+fi
 
 systemctl daemon-reload
 systemctl enable cwhpanel-agent >/dev/null 2>&1 || true

@@ -39,6 +39,10 @@ Environment=CWH_AGENT_SOCKET=/run/cwhpanel/agent.sock
 Environment=CWH_AGENT_ALLOWED_UIDS=0
 Environment=CWH_AGENT_ALLOWED_GIDS=0
 Environment=CWH_AGENT_TIMEOUT=30
+# libsystemd tools (systemctl) stat /proc/1/root for chroot detection;
+# that needs ptrace-read on PID 1, which the AppArmor profile denies. The
+# agent runs on the host (never chrooted), so skip the probe.
+Environment=SYSTEMD_IGNORE_CHROOT=1
 
 [Install]
 WantedBy=multi-user.target

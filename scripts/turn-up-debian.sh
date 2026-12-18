@@ -491,6 +491,13 @@ if [ -d /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparm
         install -d -m 0755 /etc/systemd/system/cwhpanel-worker.service.d
         printf '[Service]\nAppArmorProfile=cwhpanel-worker\n' > /etc/systemd/system/cwhpanel-worker.service.d/cwhpanel-apparmor.conf
     fi
+    if [ -f "$LIVE_DIR/deploy/apparmor/cwhpanel-agent" ]; then
+        install -m 0644 "$LIVE_DIR/deploy/apparmor/cwhpanel-agent" /etc/apparmor.d/cwhpanel-agent
+        apparmor_parser -r /etc/apparmor.d/cwhpanel-agent >/dev/null 2>&1 || warn "cwhpanel-agent profile load failed"
+        install -d -m 0755 /etc/systemd/system/cwhpanel-agent.service.d
+        printf '[Service]\nAppArmorProfile=cwhpanel-agent\n' > /etc/systemd/system/cwhpanel-agent.service.d/cwhpanel-apparmor.conf
+        chmod 640 /etc/systemd/system/cwhpanel-agent.service.d/cwhpanel-apparmor.conf 2>/dev/null || true
+    fi
     systemctl daemon-reload >/dev/null 2>&1 || true
 fi
 systemctl restart cwhpanel-agent.service >/dev/null 2>&1 || true
