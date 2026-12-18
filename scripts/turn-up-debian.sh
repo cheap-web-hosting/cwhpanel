@@ -133,6 +133,24 @@ apt_install php8.4-fpm php8.4-cli php8.4-common php8.4-mysql php8.4-gd php8.4-mb
     php8.4-gmp php8.4-ldap php8.4-pgsql php8.4-snmp php8.4-soap php8.4-tidy php8.4-imap \
     php8.4-curl php8.4-apcu php8.4-memcached php8.4-imagick 2>/dev/null || \
     die "PHP 8.4 packages not available (check the Sury/ondrej repo)"
+# Shared PHP-FPM AppArmor profile (panel + pooled pools). Load it before the
+# panel pool starts and add drop-ins to every installed phpX.Y-fpm daemon.
+if [ -d /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = "Y" ]; then
+    if [ -f "$here/deploy/apparmor/cwh-php-shared" ]; then
+        install -d -m 0755 /etc/apparmor.d
+        install -m 0644 "$here/deploy/apparmor/cwh-php-shared" /etc/apparmor.d/cwh-php-shared
+        if command -v apparmor_parser >/dev/null 2>&1; then
+            apparmor_parser -r /etc/apparmor.d/cwh-php-shared || warn "cwh-php-shared AppArmor profile load failed"
+        fi
+        for _bin in /usr/sbin/php-fpm[0-9]*; do
+            [ -x "$_bin" ] || continue
+            _ver="${_bin##*php-fpm}"
+            install -d -m 0755 "/etc/systemd/system/php${_ver}-fpm.service.d"
+            printf '[Service]\nAppArmorProfile=cwh-php-shared\n' > "/etc/systemd/system/php${_ver}-fpm.service.d/cwhpanel-apparmor.conf"
+        done
+        systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+fi
 if command -v update-alternatives >/dev/null 2>&1; then
     update-alternatives --install /usr/bin/php php /usr/bin/php8.4 84 >/dev/null 2>&1 || true
     update-alternatives --set php /usr/bin/php8.4 >/dev/null 2>&1 || true
