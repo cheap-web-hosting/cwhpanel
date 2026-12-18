@@ -69,6 +69,12 @@ profile cwhpanel-agent flags=(attach_disconnected,mediate_deleted) {
   mount -> /run/netns/**,
   umount /run/netns/,
   umount /run/netns/**,
+  # ip netns exec bind-mounts /etc/netns/<ns>/resolv.conf over resolv.conf
+  # (Ubuntu resolves that symlink to /run/systemd/resolve/stub-resolv.conf).
+  mount -> /etc/resolv.conf,
+  mount -> /run/systemd/resolve/stub-resolv.conf,
+  umount /etc/resolv.conf,
+  umount /run/systemd/resolve/stub-resolv.conf,
   mount fstype=sysfs -> /sys/,
   umount /sys/,
   mount fstype=proc -> /proc/,
