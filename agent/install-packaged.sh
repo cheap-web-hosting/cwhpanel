@@ -94,7 +94,7 @@ chmod 750 /etc/systemd/system/cwhpanel-agent.service.d 2>/dev/null || true
 chmod 640 /etc/systemd/system/cwhpanel-agent.service.d/override.conf 2>/dev/null || true
 
 # AppArmor (Ubuntu/Debian): load the agent profile and attach it to the unit.
-if [ -d /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = "Y" ] \
+if [ -f /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = "Y" ] \
    && [ -f "$here/../deploy/apparmor/cwhpanel-agent" ]; then
     install -m 0644 "$here/../deploy/apparmor/cwhpanel-agent" /etc/apparmor.d/cwhpanel-agent
     if command -v apparmor_parser >/dev/null 2>&1; then

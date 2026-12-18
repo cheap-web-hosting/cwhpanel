@@ -24,6 +24,7 @@ profile cwhpanel-boot-restore flags=(attach_disconnected,mediate_deleted) {
   /lib/** mr,
   /lib64/** mr,
   /usr/share/** r,
+  /var/lib/snmp/** r,
   /etc/ r,
   /etc/** r,
   deny /etc/shadow rwk,

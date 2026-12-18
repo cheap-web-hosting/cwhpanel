@@ -444,7 +444,7 @@ log "5/12 Remove PHP-FPM pools (/etc/cwhpanel, legacy + panel pools)"
 # ---------------------------------------------------------------------------
 run rm -rf /etc/cwhpanel
 run rm -f /etc/php-fpm.d/panel.conf /etc/php/*/fpm/pool.d/panel.conf
-run rm -f /etc/systemd/system/php*-fpm.service.d/cwhpanel-sockets.conf
+run rm -f /etc/systemd/system/php*-fpm.service.d/cwhpanel-sockets.conf /etc/systemd/system/php*-fpm.service.d/cwhpanel-apparmor.conf
 run systemctl disable --now php-fpm-panel.service 2>/dev/null || true
 run rm -f /etc/systemd/system/php-fpm-panel.service
 run rm -rf /etc/php-fpm-panel.d /etc/php-fpm-panel.conf
@@ -742,7 +742,7 @@ if [ -d /etc/apparmor.d ]; then
     done
     if [ "$KEEP_ACCOUNTS" != "1" ]; then
         for prof in /etc/apparmor.d/cwh-php-shared /etc/apparmor.d/cwh-nginx-* \
-                    /etc/apparmor.d/cwh-php-* /etc/apparmor.d/cwh-jail-* /etc/apparmor.d/cwh-web-*; do
+                    /etc/apparmor.d/cwh-php-* /etc/apparmor.d/cwh-jail-* /etc/apparmor.d/cwh-web-* /etc/apparmor.d/cwh-app-*; do
             [ -f "$prof" ] || continue
             if command -v apparmor_parser >/dev/null 2>&1; then run apparmor_parser -R "$prof"; fi
             run rm -f "$prof"
@@ -789,7 +789,7 @@ elif [ "$OS_FAMILY" = "debian" ]; then
     else
         if [ -n "$DEB_PKGS" ]; then
             # shellcheck disable=SC2086
-            DEBIAN_FRONTEND=noninteractive apt-get -y -qq remove $DEB_PKGS >/dev/null 2>&1 || warn "apt-get remove exited non-zero; continuing"
+            DEBIAN_FRONTEND=noninteractive apt-get -y -qq purge $DEB_PKGS >/dev/null 2>&1 || warn "apt-get purge exited non-zero; continuing"
         fi
         step "hosting-stack packages removed (Debian/Ubuntu)"
         if [ "$KEEP_DB" = "0" ]; then
@@ -847,7 +847,7 @@ else
     rmdir "$SYSUNIT/crond.service.d" "$SYSUNIT/cron.service.d" 2>/dev/null || true
     for sd in "$SYSUNIT"/php*-fpm.service.d; do
         [ -d "$sd" ] || continue
-        rm -f "$sd/cwhpanel-sockets.conf" 2>/dev/null || true
+        rm -f "$sd/cwhpanel-sockets.conf" "$sd/cwhpanel-apparmor.conf" 2>/dev/null || true
         rmdir "$sd" 2>/dev/null || true
     done
 

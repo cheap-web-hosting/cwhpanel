@@ -153,7 +153,7 @@ if ! modinfo -k "$(uname -r)" quota_v2 >/dev/null 2>&1; then
 fi
 # Shared PHP-FPM AppArmor profile (panel + pooled pools). Load it before the
 # panel pool starts and add drop-ins to every installed phpX.Y-fpm daemon.
-if [ -d /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = "Y" ]; then
+if [ -f /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = "Y" ]; then
     if [ -f "$here/deploy/apparmor/cwh-php-shared" ]; then
         install -d -m 0755 /etc/apparmor.d
         install -m 0644 "$here/deploy/apparmor/cwh-php-shared" /etc/apparmor.d/cwh-php-shared
@@ -400,10 +400,18 @@ db_ready() {
 }
 if ! db_ready; then
     step "waiting for clamav databases (freshclam, up to ~10 min)..."
+    # The package/init service can be left "active (exited)" from an earlier
+    # start (boot/postinst) without a running updater; restart it once so a
+    # real download loop starts.
+    systemctl restart clamav-freshclam >/dev/null 2>&1 || true
     for i in $(seq 1 60); do
         sleep 10
         if db_ready; then break; fi
     done
+fi
+if ! db_ready; then
+    # Fallback: run one foreground update (freshclam daemon unavailable/raced).
+    timeout 180 freshclam --stdout >/dev/null 2>&1 || true
 fi
 if db_ready; then
     systemctl enable --now clamav-daemon >/dev/null 2>&1 || warn "clamav-daemon failed to start"
@@ -563,14 +571,20 @@ for _pv in 8.4 8.5; do
     systemctl enable "php${_pv}-fpm" >/dev/null 2>&1 || true
 done
 systemctl daemon-reload
-systemctl restart php8.4-fpm >/dev/null 2>&1 || warn "php8.4-fpm failed to start"
+# Restart every installed Sury daemon so the AppArmor + socket drop-ins apply
+# immediately on a fresh install (php8.5-fpm started during apt install).
+for _bin in /usr/sbin/php-fpm[0-9]*; do
+    [ -x "$_bin" ] || continue
+    _pv="${_bin##*php-fpm}"
+    systemctl restart "php${_pv}-fpm" >/dev/null 2>&1 || warn "php${_pv}-fpm failed to start"
+done
 step "panel php-fpm pool installed (Sury 8.4)"
 
 # ---------------------------------------------------------------------------
 log "6/7 Panel services (agent + worker + mail-policy)"
 ( cd "$LIVE_DIR" && bash ./install.sh --prod ) || die "install.sh failed"
 # AppArmor profile for the Postfix policy daemon (root, untrusted SMTP input).
-if [ -d /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = "Y" ]    && [ -f "$LIVE_DIR/deploy/apparmor/cwhpanel-mail-policy" ]; then
+if [ -f /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = "Y" ]    && [ -f "$LIVE_DIR/deploy/apparmor/cwhpanel-mail-policy" ]; then
     install -m 0644 "$LIVE_DIR/deploy/apparmor/cwhpanel-mail-policy" /etc/apparmor.d/cwhpanel-mail-policy
     apparmor_parser -r /etc/apparmor.d/cwhpanel-mail-policy >/dev/null 2>&1 || warn "cwhpanel-mail-policy profile load failed"
     install -d -m 0755 /etc/systemd/system/cwhpanel-mail-policy.service.d
@@ -600,6 +614,7 @@ if [ -d /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparm
 fi
 systemctl restart cwhpanel-agent.service >/dev/null 2>&1 || true
 systemctl restart cwhpanel-worker.service >/dev/null 2>&1 || true
+systemctl restart cwhpanel-mail-policy.service >/dev/null 2>&1 || true
 # Hide PHP version; backups root:cwhpanel-panel 0750.
 for ini in /etc/php/8.4/fpm/php.ini /etc/php/8.4/cli/php.ini; do
     [ -f "$ini" ] && sed -i -E 's/^;?expose_php[[:space:]]*=.*/expose_php = Off/' "$ini" || true
