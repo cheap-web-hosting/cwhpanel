@@ -133,6 +133,12 @@ apt_install php8.4-fpm php8.4-cli php8.4-common php8.4-mysql php8.4-gd php8.4-mb
     php8.4-gmp php8.4-ldap php8.4-pgsql php8.4-snmp php8.4-soap php8.4-tidy php8.4-imap \
     php8.4-curl php8.4-apcu php8.4-memcached php8.4-imagick 2>/dev/null || \
     die "PHP 8.4 packages not available (check the Sury/ondrej repo)"
+# PHP 8.5 (EL parity; catalog apps such as Shlink pin >= 8.5). Sury 8.5 builds
+# OPcache in, so there is deliberately no php8.5-opcache package.
+apt_install php8.5-fpm php8.5-cli php8.5-common php8.5-mysql php8.5-gd php8.5-mbstring \
+    php8.5-xml php8.5-zip php8.5-intl php8.5-bcmath php8.5-enchant php8.5-gmp php8.5-ldap \
+    php8.5-pgsql php8.5-snmp php8.5-soap php8.5-tidy php8.5-imap php8.5-curl php8.5-apcu \
+    php8.5-memcached php8.5-imagick 2>/dev/null || warn "PHP 8.5 packages not available on this distro (install later via Server → PHP Versions)"
 # ext4 user quotas need quota_v2 from linux-modules-extra (minimal cloud
 # images ship only linux-modules). Best-effort for the running kernel; if the
 # image kernel is stale, install the newest available modules-extra so quotas
@@ -547,13 +553,16 @@ sed -i "s#^php_admin_value\\[open_basedir\\].*#php_admin_value[open_basedir] = /
 touch /var/log/php-fpm/panel.log
 chown cwhpanel-panel:cwhpanel-panel /var/log/php-fpm/panel.log 2>/dev/null || true
 chmod 1733 /var/lib/php/sessions 2>/dev/null || true
-# php8.4-fpm Debian unit uses /run/php by default; panel sockets live in
+# php8.4/8.5-fpm Debian units use /run/php by default; panel sockets live in
 # /run/php-fpm and masters need the socket dir preserved across restarts.
-install -d -m 0755 /etc/systemd/system/php8.4-fpm.service.d
-printf '[Service]\nRuntimeDirectory=php php-fpm\nRuntimeDirectoryPreserve=yes\nRestart=on-failure\nRestartSec=2\n' \
-    > /etc/systemd/system/php8.4-fpm.service.d/cwhpanel-sockets.conf
+for _pv in 8.4 8.5; do
+    [ -x "/usr/sbin/php-fpm${_pv}" ] || continue
+    install -d -m 0755 "/etc/systemd/system/php${_pv}-fpm.service.d"
+    printf '[Service]\nRuntimeDirectory=php php-fpm\nRuntimeDirectoryPreserve=yes\nRestart=on-failure\nRestartSec=2\n' \
+        > "/etc/systemd/system/php${_pv}-fpm.service.d/cwhpanel-sockets.conf"
+    systemctl enable "php${_pv}-fpm" >/dev/null 2>&1 || true
+done
 systemctl daemon-reload
-systemctl enable php8.4-fpm >/dev/null 2>&1 || true
 systemctl restart php8.4-fpm >/dev/null 2>&1 || warn "php8.4-fpm failed to start"
 step "panel php-fpm pool installed (Sury 8.4)"
 
