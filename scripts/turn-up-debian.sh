@@ -139,6 +139,21 @@ apt_install php8.5-fpm php8.5-cli php8.5-common php8.5-mysql php8.5-gd php8.5-mb
     php8.5-xml php8.5-zip php8.5-intl php8.5-bcmath php8.5-enchant php8.5-gmp php8.5-ldap \
     php8.5-pgsql php8.5-snmp php8.5-soap php8.5-tidy php8.5-imap php8.5-curl php8.5-apcu \
     php8.5-memcached php8.5-imagick 2>/dev/null || warn "PHP 8.5 packages not available on this distro (install later via Server → PHP Versions)"
+# PHP-FPM reloads (pool add/edit, package switch) default to no grace period
+# on Debian: systemctl reload sends USR2 and active FastCGI requests get
+# reset, 502ing the panel itself when the panel pool shares php8.4-fpm while
+# an API/browser request is provisioning a pooled account. A 10s
+# process_control_timeout lets in-flight requests finish during reload.
+for _pf in /etc/php/*/fpm/php-fpm.conf; do
+    [ -f "$_pf" ] || continue
+    if grep -qE '^;process_control_timeout[[:space:]]*=' "$_pf"; then
+        sed -i -E 's/^;process_control_timeout[[:space:]]*=.*/process_control_timeout = 300s/' "$_pf"
+    elif grep -qE '^process_control_timeout[[:space:]]*=[[:space:]]*0[[:space:]]*$' "$_pf"; then
+        sed -i -E 's/^process_control_timeout[[:space:]]*=[[:space:]]*0[[:space:]]*$/process_control_timeout = 300s/' "$_pf"
+    elif ! grep -qE '^process_control_timeout[[:space:]]*=' "$_pf"; then
+        sed -i -E '0,/^\[global\]/s//[global]\nprocess_control_timeout = 300s/' "$_pf"
+    fi
+done
 # ext4 user quotas need quota_v2 from linux-modules-extra (minimal cloud
 # images ship only linux-modules). Best-effort for the running kernel; if the
 # image kernel is stale, install the newest available modules-extra so quotas

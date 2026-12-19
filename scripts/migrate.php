@@ -15,6 +15,23 @@ $migrations = $app->moduleManager()->migrations();
 
 $ran = $migrator->run($migrations);
 
+// Debian/Ubuntu: make PHP-FPM reloads graceful for in-flight requests
+// (process_control_timeout defaults to 0 there, so a pool write while the
+// panel serves the API/browser resets active FastCGI requests with 502).
+foreach (glob('/etc/php/*/fpm/php-fpm.conf') ?: [] as $fpmConf) {
+    $fpmSrc = @file_get_contents($fpmConf);
+    if (!is_string($fpmSrc)) {
+        continue;
+    }
+    $fpmNew = preg_replace('/^;process_control_timeout\s*=.*$/m', 'process_control_timeout = 300s', $fpmSrc, 1);
+    if ($fpmNew === $fpmSrc) {
+        $fpmNew = preg_replace('/^process_control_timeout\s*=\s*0\s*$/m', 'process_control_timeout = 300s', $fpmSrc, 1);
+    }
+    if (is_string($fpmNew) && $fpmNew !== $fpmSrc && @file_put_contents($fpmConf, $fpmNew) !== false) {
+        echo "Converged PHP-FPM graceful reload (process_control_timeout): {$fpmConf}\n";
+    }
+}
+
 // Confine root cron PHP jobs through deploy/cwhpanel-cron-php (transitions to
 // the cwhpanel-cron AppArmor profile on Debian/Ubuntu; plain PHP elsewhere).
 // Idempotent convergence for existing installs; new installs write it directly.
