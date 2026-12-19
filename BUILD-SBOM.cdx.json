@@ -1,10 +1,10 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.6",
-    "serialNumber": "urn:uuid:2d96bc8a-f80e-5fb8-a1a9-3d6fa0d7ec1b",
+    "serialNumber": "urn:uuid:09b92bd0-9b45-5249-8295-a0d19688934c",
     "version": 1,
     "metadata": {
-        "timestamp": "2026-12-19T07:54:42Z",
+        "timestamp": "2026-12-19T08:44:57Z",
         "tools": {
             "components": [
                 {
@@ -17,11 +17,11 @@
         },
         "component": {
             "type": "application",
-            "bom-ref": "pkg:github/cheap-web-hosting/cwhpanel@v1.1.145",
+            "bom-ref": "pkg:github/cheap-web-hosting/cwhpanel@v1.1.146",
             "name": "cwhpanel",
-            "version": "1.1.145",
+            "version": "1.1.146",
             "description": "Modular Linux web hosting control panel (admin + customer panels).",
-            "purl": "pkg:github/cheap-web-hosting/cwhpanel@v1.1.145",
+            "purl": "pkg:github/cheap-web-hosting/cwhpanel@v1.1.146",
             "externalReferences": [
                 {
                     "type": "vcs",
@@ -38,11 +38,11 @@
             "properties": [
                 {
                     "name": "cwhpanel:tag",
-                    "value": "v1.1.145"
+                    "value": "v1.1.146"
                 },
                 {
                     "name": "cwhpanel:commit",
-                    "value": "b290e8809bf2b95bd54587c57f7044c4ff961db9"
+                    "value": "3b3c18fa10729a8b298ee41155a8f364794cfe1c"
                 }
             ]
         }
@@ -50,21 +50,21 @@
     "components": [
         {
             "type": "application",
-            "bom-ref": "pkg:generic/cwhpanel-agent@1.1.145",
+            "bom-ref": "pkg:generic/cwhpanel-agent@1.1.146",
             "name": "cwhpanel-agent",
-            "version": "1.1.145",
-            "purl": "pkg:generic/cwhpanel-agent@1.1.145",
+            "version": "1.1.146",
+            "purl": "pkg:generic/cwhpanel-agent@1.1.146",
             "scope": "required",
             "hashes": [
                 {
                     "alg": "SHA-256",
-                    "content": "0ec32207d85756e9f5a256e68ec36312c1e1884c5dd820f25297da7fd65207fc"
+                    "content": "59e40aaec40066f65498eb9705702384ea748ee86a5e3c03a4d7131f4871d65f"
                 }
             ],
             "properties": [
                 {
                     "name": "cwhpanel:built-from",
-                    "value": "v1.1.145 (b290e8809bf2b95bd54587c57f7044c4ff961db9)"
+                    "value": "v1.1.146 (3b3c18fa10729a8b298ee41155a8f364794cfe1c)"
                 },
                 {
                     "name": "cwhpanel:hash-scope",
@@ -421,15 +421,15 @@
     ],
     "dependencies": [
         {
-            "ref": "pkg:github/cheap-web-hosting/cwhpanel@v1.1.145",
+            "ref": "pkg:github/cheap-web-hosting/cwhpanel@v1.1.146",
             "dependsOn": [
-                "pkg:generic/cwhpanel-agent@1.1.145",
+                "pkg:generic/cwhpanel-agent@1.1.146",
                 "pkg:generic/roundcube@1.6.21",
                 "pkg:generic/phpmyadmin@5.2.3"
             ]
         },
         {
-            "ref": "pkg:generic/cwhpanel-agent@1.1.145",
+            "ref": "pkg:generic/cwhpanel-agent@1.1.146",
             "dependsOn": [
                 "pkg:cargo/itoa@1.0.18",
                 "pkg:cargo/libc@0.2.189",
