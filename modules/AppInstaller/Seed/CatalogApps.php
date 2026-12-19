@@ -3353,6 +3353,8 @@ PANELSETUP,
                         'files' => ['.env' => "APP_NAME=LinkStack\nAPP_ENV=production\nAPP_DEBUG=false\nAPP_KEY={app_key}\nAPP_URL={url}\nDB_CONNECTION=mysql\nDB_HOST={db_host}\nDB_PORT=3306\nDB_DATABASE={db_name}\nDB_USERNAME={db_user}\nDB_PASSWORD={db_pass}\nCACHE_DRIVER=file\nQUEUE_CONNECTION=sync\nSESSION_DRIVER=file\nSESSION_LIFETIME=120\nREGISTER_AUTH=auth\n"],
                         'cli' => [
                             ['script' => 'artisan', 'args' => ['migrate', '--force']],
+                            ['script' => 'artisan', 'args' => ['db:seed', '--class=PageSeeder', '--force']],
+                            ['script' => 'artisan', 'args' => ['db:seed', '--class=ButtonSeeder', '--force']],
                             ['script' => 'artisan', 'args' => ['db:seed', '--class=AdminSeeder', '--force']],
                         ],
                         // The seeder plants a fixed admin/admin@admin.com

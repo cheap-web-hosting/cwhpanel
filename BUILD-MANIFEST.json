@@ -1,9 +1,9 @@
 {
-  "tag": "v1.1.149",
-  "commit": "9cdd0c89050f1ca21b8a35350f680852249ec4eb",
-  "version": "1.1.149",
+  "tag": "v1.1.150",
+  "commit": "cc4d45b0e33fef6c447328c1eb0edfec35b752ae",
+  "version": "1.1.150",
   "edition": "free",
-  "agent_sha256": "eb215e2f0d5e7f71b84a5a746f816fe52a6d35f2db4464512bb0ce4214bc5f32",
+  "agent_sha256": "b7d3c04e4528bb1f92d8a8652da0c8499d8b92a17c3371266bd0e187145d3218",
   "selinux_modules_sha256": "545d5ba33bc67fb33e75b8eb6775bb0c35e7307b4b35dc2d7a2fa010b4d6dfe7",
   "dependency_audit": {
     "tool": "cargo-audit 0.22.2",
@@ -11,6 +11,6 @@
     "result": "pass"
   },
   "sbom": "BUILD-SBOM.cdx.json",
-  "built_at": "2026-12-19T10:18:05Z",
+  "built_at": "2026-12-19T12:56:05Z",
   "builder_host": "jarvis.myownhost.ovh"
 }

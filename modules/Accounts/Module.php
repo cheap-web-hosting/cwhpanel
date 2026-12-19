@@ -103,6 +103,7 @@ class Module extends \App\Foundation\Module\Module
             \Modules\Accounts\Migrations\AddWebBackend::class,
             \Modules\Accounts\Migrations\DropMcsForPooledAccounts::class,
             \Modules\Accounts\Migrations\RepairPooledPoolAcl::class,
+            \Modules\Accounts\Migrations\AddPooledSessionSavePath::class,
         ];
     }
 }
