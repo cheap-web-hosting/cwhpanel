@@ -735,7 +735,7 @@ log "11/12 Remove panel units, binary, trees, web add-ons"
 if [ -d /etc/apparmor.d ]; then
     for prof in /etc/apparmor.d/cwhpanel-mail-policy /etc/apparmor.d/cwhpanel-worker \
                 /etc/apparmor.d/cwhpanel-agent /etc/apparmor.d/cwhpanel-watchdog \
-                /etc/apparmor.d/cwhpanel-boot-restore; do
+                /etc/apparmor.d/cwhpanel-boot-restore /etc/apparmor.d/cwhpanel-cron; do
         [ -f "$prof" ] || continue
         if command -v apparmor_parser >/dev/null 2>&1; then run apparmor_parser -R "$prof"; fi
         run rm -f "$prof"

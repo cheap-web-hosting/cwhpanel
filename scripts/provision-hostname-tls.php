@@ -544,7 +544,7 @@ $cronBody = "# cwhpanel — weekly server-hostname TLS renewal check.\n"
     . "# Renews only when <30 days remain; silent success otherwise.\n"
     . "SHELL=/bin/bash\n"
     . "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n\n"
-    . "17 3 * * 0 root /usr/bin/php {$PANEL_BASE}/scripts/provision-hostname-tls.php --renew-only >> /var/log/cwhpanel-hostname-tls.log 2>&1\n";
+    . "17 3 * * 0 root {$PANEL_BASE}/deploy/cwhpanel-cron-php {$PANEL_BASE}/scripts/provision-hostname-tls.php --renew-only >> /var/log/cwhpanel-hostname-tls.log 2>&1\n";
 if (@file_get_contents($cron) !== $cronBody) {
     file_put_contents($cron, $cronBody, LOCK_EX);
     say('Renewal cron installed (Sundays 03:17).');

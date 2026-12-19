@@ -102,6 +102,12 @@ if [ -f /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparm
     fi
     mkdir -p /etc/systemd/system/cwhpanel-agent.service.d
     printf '[Service]\nAppArmorProfile=cwhpanel-agent\n' > /etc/systemd/system/cwhpanel-agent.service.d/cwhpanel-apparmor.conf
+    if [ -f "$here/../deploy/apparmor/cwhpanel-cron" ]; then
+        install -m 0644 "$here/../deploy/apparmor/cwhpanel-cron" /etc/apparmor.d/cwhpanel-cron
+        if command -v apparmor_parser >/dev/null 2>&1; then
+            apparmor_parser -r /etc/apparmor.d/cwhpanel-cron >/dev/null 2>&1 || true
+        fi
+    fi
     chmod 640 /etc/systemd/system/cwhpanel-agent.service.d/cwhpanel-apparmor.conf 2>/dev/null || true
     for _svc in cwhpanel-watchdog cwhpanel-boot-restore; do
         if [ -f "$here/../deploy/apparmor/$_svc" ]; then

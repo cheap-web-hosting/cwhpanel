@@ -1,0 +1,11 @@
+#!/bin/sh
+# Run a panel maintenance script under the cwhpanel-cron AppArmor profile when
+# AppArmor is active and the profile is loaded; otherwise execute PHP directly
+# (Rocky/SELinux hosts, or an unloaded profile).
+if [ -f /sys/module/apparmor/parameters/enabled ] \
+   && [ "$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null)" = "Y" ] \
+   && command -v aa-exec >/dev/null 2>&1 \
+   && grep -q '^cwhpanel-cron ' /sys/kernel/security/apparmor/profiles 2>/dev/null; then
+    exec aa-exec -p cwhpanel-cron -- /usr/bin/php "$@"
+fi
+exec /usr/bin/php "$@"

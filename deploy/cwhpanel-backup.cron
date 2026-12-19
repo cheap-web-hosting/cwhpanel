@@ -5,4 +5,4 @@
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-20 2 * * * root /usr/bin/nice -n 10 /usr/bin/ionice -c 3 /usr/bin/php __PANEL_DIR__/scripts/backup-scheduler.php >> /var/log/cwhpanel-backup.log 2>&1
+20 2 * * * root /usr/bin/nice -n 10 /usr/bin/ionice -c 3 __PANEL_DIR__/deploy/cwhpanel-cron-php __PANEL_DIR__/scripts/backup-scheduler.php >> /var/log/cwhpanel-backup.log 2>&1

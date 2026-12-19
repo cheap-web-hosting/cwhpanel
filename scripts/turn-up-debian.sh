@@ -168,6 +168,12 @@ if [ -f /sys/module/apparmor/parameters/enabled ] && [ "$(cat /sys/module/apparm
         done
         systemctl daemon-reload >/dev/null 2>&1 || true
     fi
+    if [ -f "$here/deploy/apparmor/cwhpanel-cron" ]; then
+        install -m 0644 "$here/deploy/apparmor/cwhpanel-cron" /etc/apparmor.d/cwhpanel-cron
+        if command -v apparmor_parser >/dev/null 2>&1; then
+            apparmor_parser -r /etc/apparmor.d/cwhpanel-cron >/dev/null 2>&1 || warn "cwhpanel-cron profile load failed"
+        fi
+    fi
 fi
 if command -v update-alternatives >/dev/null 2>&1; then
     update-alternatives --install /usr/bin/php php /usr/bin/php8.4 84 >/dev/null 2>&1 || true

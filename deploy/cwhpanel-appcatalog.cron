@@ -5,4 +5,4 @@
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-25 5 * * 0 root /usr/bin/php __PANEL_DIR__/scripts/refresh-app-catalog.php >> /var/log/cwhpanel-appcatalog.log 2>&1
+25 5 * * 0 root __PANEL_DIR__/deploy/cwhpanel-cron-php __PANEL_DIR__/scripts/refresh-app-catalog.php >> /var/log/cwhpanel-appcatalog.log 2>&1
