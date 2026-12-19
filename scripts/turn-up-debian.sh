@@ -381,7 +381,20 @@ for k in /etc/cwhpanel/dkim/*.priv; do
 done
 chown root:opendkim /etc/opendkim/hosting-key.table /etc/opendkim/hosting-signing.table /etc/opendkim/hosting-internal-hosts 2>/dev/null || true
 chmod 0640 /etc/opendkim/hosting-key.table /etc/opendkim/hosting-signing.table 2>/dev/null || true
-systemctl enable --now opendkim >/dev/null 2>&1 || warn "opendkim failed to start"
+# Debian/Ubuntu ship /etc/default/opendkim with SOCKET=local:$RUNDIR/
+# opendkim.sock; the init wrapper passes that via `-p`, overriding the Socket
+# line in /etc/opendkim.conf. Point it at the loopback TCP port the panel's
+# milter chain and Postfix expect, then restart (the package postinst already
+# started opendkim with the distro config, so `enable --now` alone is a no-op).
+if [ -f /etc/default/opendkim ]; then
+    if grep -q '^SOCKET=' /etc/default/opendkim; then
+        sed -i -E 's|^SOCKET=.*|SOCKET=inet:8891@localhost|' /etc/default/opendkim
+    else
+        printf '\nSOCKET=inet:8891@localhost\n' >> /etc/default/opendkim
+    fi
+fi
+systemctl enable opendkim >/dev/null 2>&1 || true
+systemctl restart opendkim >/dev/null 2>&1 || warn "opendkim failed to start"
 
 # ClamAV mail milter (loopback TCP 8893; Debian config + SysV init unit).
 cat > /etc/cwhpanel/clamav-milter.conf <<'EOF'
