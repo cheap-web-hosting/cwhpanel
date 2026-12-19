@@ -17,7 +17,9 @@ profile cwh-php-shared flags=(attach_disconnected,mediate_deleted) {
   capability net_bind_service,
   capability sys_resource,
   capability audit_write,
+  deny capability net_admin,
 
+  deny / rw,
   /usr/sbin/php-fpm* rix,
   /usr/bin/php* rix,
   /usr/sbin/sendmail* rix,
@@ -40,6 +42,8 @@ profile cwh-php-shared flags=(attach_disconnected,mediate_deleted) {
   /usr/bin/hostname rix,
   /bin/hostname rix,
   /usr/bin/systemctl rix,
+  deny /usr/bin/update-alternatives x,
+  deny /bin/update-alternatives x,
   /bin/systemctl rix,
   /usr/sbin/nginx rix,
   /bin/kill rix,
