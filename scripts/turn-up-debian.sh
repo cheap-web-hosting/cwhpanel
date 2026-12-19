@@ -184,7 +184,13 @@ fi
 if [ -d "$here/modules/SpamAssassin" ]; then
     # Ubuntu/Debian split the daemon into the `spamd` package; without it
     # there is no spamd.service and spamc cannot connect.
-    apt_install spamassassin spamass-milter spamd 2>/dev/null || warn "spamassassin/spamass-milter not available via apt"
+    # Shell hardening makes compilers root-only (/usr/bin/make 0700); sa-compile's
+    # postinst runs make as debian-spamd and aborts apt. It is an optional
+    # Recommends (uncompiled SpamAssassin rules work) — purge it, clear any
+    # half-configured state, and install the stack without recommends.
+    apt-get purge -y -qq sa-compile >/dev/null 2>&1 || true
+    dpkg --configure -a >/dev/null 2>&1 || true
+    apt-get install -y -qq --no-install-recommends spamassassin spamass-milter spamd 2>/dev/null || warn "spamassassin/spamass-milter not available via apt"
     systemctl daemon-reload >/dev/null 2>&1 || true
     # spamass-milter is a generated SysV unit: `enable --now` may only write
     # the rc links without starting it — enable then explicitly restart both.
