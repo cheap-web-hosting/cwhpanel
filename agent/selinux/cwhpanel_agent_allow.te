@@ -138,6 +138,7 @@ require {
 # [free] removed (spamassassin policy type absent): 	type spamc_home_t;
 	type proc_net_t;
 # [free] removed (spamassassin policy type absent): 	type spamd_unit_file_t;
+	type spamass_milter_exec_t;
 	type cwhpanel_worker_port_t;
 	type http_port_t;
 	type mail_spool_t;
@@ -394,6 +395,7 @@ allow cwhpanel_agent_t postfix_spool_bounce_t:dir { add_name getattr open read r
 allow cwhpanel_agent_t postfix_spool_bounce_t:file { create getattr open read rename setattr unlink };
 allow cwhpanel_agent_t postfix_var_run_t:file { getattr lock open read write };
 # [free] removed (spamassassin policy type absent): allow cwhpanel_agent_t spamd_unit_file_t:file getattr;
+allow cwhpanel_agent_t spamass_milter_exec_t:file getattr;
 allow cwhpanel_agent_t ssh_home_t:dir { add_name getattr open read relabelto remove_name rmdir search setattr write };
 allow cwhpanel_agent_t ssh_home_t:file { create getattr open read relabelto rename setattr unlink write };
 
