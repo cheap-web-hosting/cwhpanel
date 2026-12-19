@@ -86,7 +86,7 @@ profile cwhpanel-agent flags=(attach_disconnected,mediate_deleted) {
   deny /var/lib/postgresql/** rwklmx,
   deny /etc/ssh/ssh_host_* w,
   deny ptrace (read) peer=**,
-  deny / rw,
+  deny / w,
   deny /dev/mem rwklmx,
   deny /dev/kmem rwklmx,
   deny /dev/port rwklmx,
