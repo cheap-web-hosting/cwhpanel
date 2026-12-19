@@ -289,6 +289,7 @@ allow cwhpanel_agent_t mysqld_etc_t:file { create getattr open read rename setat
 #!!!! This avc can be allowed using the boolean 'daemons_enable_cluster_mode'
 allow cwhpanel_agent_t mysqld_t:unix_stream_socket connectto;
 allow cwhpanel_agent_t mysqld_var_run_t:sock_file write;
+allow cwhpanel_agent_t mysqld_var_run_t:sock_file getattr;
 allow cwhpanel_agent_t node_t:tcp_socket { getattr name_connect node_bind read recv_msg send_msg write };
 allow cwhpanel_agent_t passwd_file_t:file { append create getattr lock open read rename setattr unlink write };
 allow cwhpanel_agent_t postfix_etc_t:dir { add_name getattr open read remove_name search write };
