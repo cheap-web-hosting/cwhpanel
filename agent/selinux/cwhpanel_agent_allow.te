@@ -724,4 +724,5 @@ allow cwhpanel_agent_t sysfs_t:file { read open getattr };
 dontaudit cwhpanel_agent_t { pstore_t bpf_t configfs_t hugetlbfs_t tracefs_t dosfs_t binfmt_misc_fs_t }:dir getattr;
 dontaudit cwhpanel_agent_t { pstore_t bpf_t configfs_t hugetlbfs_t tracefs_t dosfs_t binfmt_misc_fs_t }:filesystem getattr;
 dontaudit cwhpanel_agent_t { rpm_t systemd_logind_t }:dbus send_msg;
+dontaudit cwhpanel_agent_t init_t:dbus send_msg;
 dontaudit postfix_local_t cwhpanel_account_t:dir search;
