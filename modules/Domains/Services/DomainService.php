@@ -711,6 +711,21 @@ class DomainService
             app('db')->delete('dns_zones', '`name` = ? AND `account_id` = ?', [$name, (int) $domain['account_id']]);
         });
 
+        // DKIM: drop the zone's private key + rebuild opendkim's tables when no
+        // other domain row still owns the name. Subdomains share the parent's
+        // zone (and key) so they never had their own key to remove.
+        $step('dkim-key', function () use ($name, $domain): void {
+            if (($domain['type'] ?? '') === 'subdomain') {
+                return;
+            }
+            $other = app('db')->selectOne('SELECT `id` FROM `domains` WHERE `name` = ? AND `id` <> ?', [$name, (int) $domain['id']]);
+            if ($other !== null) {
+                return;
+            }
+            app('provisioning')->execute('dkim.key.delete', ['domain' => $name]);
+            \Modules\Core\Services\HostnameService::rebuildOpendkimTables();
+        });
+
         return $out;
     }
 

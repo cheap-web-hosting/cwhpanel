@@ -79,7 +79,7 @@ class AccountTeardownService
         $removed['websites'] = count($websites);
 
         // 3. Domains.
-        $domains = $db->select('SELECT `id` FROM `domains` WHERE `account_id` = ?', [$accountId]);
+        $domains = $db->select('SELECT `id`, `name` FROM `domains` WHERE `account_id` = ?', [$accountId]);
         $step('domains.delete', function () use ($db, $accountId) {
             $db->delete('domains', '`account_id` = ?', [$accountId]);
         });
@@ -96,6 +96,32 @@ class AccountTeardownService
             $db->delete('dns_zones', '`account_id` = ?', [$accountId]);
         });
         $removed['dns_zones'] = count($zones);
+
+        // 4b. DKIM private keys for the account's domains/zones + rebuild the
+        //     opendkim tables so deleted tenants leave no signing material.
+        $dkimNames = [];
+        foreach ($domains as $d) {
+            if (!empty($d['name'])) { $dkimNames[(string) $d['name']] = true; }
+        }
+        foreach ($zones as $z) {
+            if (!empty($z['name'])) { $dkimNames[(string) $z['name']] = true; }
+        }
+        if ($dkimNames !== []) {
+            $step('dkim.keys.delete', function () use ($dkimNames) {
+                $lastError = null;
+                foreach (array_keys($dkimNames) as $dkimName) {
+                    try {
+                        app('provisioning')->execute('dkim.key.delete', ['domain' => (string) $dkimName]);
+                    } catch (\Throwable $e) {
+                        $lastError = $e;
+                    }
+                }
+                \Modules\Core\Services\HostnameService::rebuildOpendkimTables();
+                if ($lastError !== null) {
+                    throw $lastError;
+                }
+            });
+        }
 
         // 5. Mail: mailboxes/forwarders/lists + domains, then one global sync
         //    so the postfix/dovecot maps drop them.

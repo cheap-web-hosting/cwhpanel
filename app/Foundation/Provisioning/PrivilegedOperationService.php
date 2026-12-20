@@ -247,6 +247,7 @@ class PrivilegedOperationService
         'cron.jailed.set' => ['username', 'entries'],
         'cron.jailed.clear' => ['username'],
         'dkim.key.write' => ['domain', 'private_key'],
+        'dkim.key.delete' => ['domain'],
         'dkim.signing.sync' => ['key_table', 'signing_table'],
         'netns.account.ensure' => ['account', 'id'],
         'netns.account.destroy' => ['account', 'id'],

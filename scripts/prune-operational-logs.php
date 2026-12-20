@@ -33,6 +33,42 @@ try {
     fwrite(STDERR, 'prune file-manager archives failed: ' . $e->getMessage() . "\n");
 }
 
+// Orphaned DKIM keys (zones deleted by an older release or out-of-band DB
+// edits) would otherwise keep feeding opendkim's signing/key tables forever.
+// Keep every key still referenced by a hosted domain, a DNS zone or a mail
+// domain plus the server hostname's own zone; drop the rest and resync tables.
+try {
+    $db = app('db');
+    $hostSvc = app(\Modules\Core\Services\HostnameService::class);
+    $keepDkim = [strtolower($hostSvc->parentDomain($hostSvc->current())) => true];
+    foreach ($db->select('SELECT `name` FROM `domains`') as $r) {
+        if (!empty($r['name'])) { $keepDkim[strtolower((string) $r['name'])] = true; }
+    }
+    foreach ($db->select('SELECT `name` FROM `dns_zones`') as $r) {
+        if (!empty($r['name'])) { $keepDkim[strtolower((string) $r['name'])] = true; }
+    }
+    foreach ($db->select('SELECT `domain` FROM `mail_domains`') as $r) {
+        if (!empty($r['domain'])) { $keepDkim[strtolower((string) $r['domain'])] = true; }
+    }
+    $prunedKeys = 0;
+    foreach (glob('/etc/cwhpanel/dkim/*.priv') ?: [] as $path) {
+        $name = strtolower(basename((string) $path, '.priv'));
+        if ($name === '' || isset($keepDkim[$name])) {
+            continue;
+        }
+        $res = app('provisioning')->execute('dkim.key.delete', ['domain' => $name]);
+        if (($res['status'] ?? '') === 'success') {
+            $prunedKeys++;
+        }
+    }
+    if ($prunedKeys > 0) {
+        \Modules\Core\Services\HostnameService::rebuildOpendkimTables();
+    }
+    echo "pruned orphaned DKIM keys: {$prunedKeys}\n";
+} catch (\Throwable $e) {
+    fwrite(STDERR, 'prune DKIM keys failed: ' . $e->getMessage() . "\n");
+}
+
 foreach ($tables as $table => $days) {
     $cutoff = date('Y-m-d H:i:s', time() - $days * 86400);
     try {
