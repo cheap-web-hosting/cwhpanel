@@ -165,6 +165,13 @@ require {
 	class capability net_bind_service;
 	class netlink_route_socket { bind create getattr nlmsg_read };
 	class security setbool;
+	type bpf_t;
+	type configfs_t;
+	type dosfs_t;
+	type binfmt_misc_fs_t;
+	type rpm_t;
+	type systemd_logind_t;
+	type postfix_local_t;
 }
 
 #============= cwhpanel_agent_t ==============
@@ -436,7 +443,7 @@ allow cwhpanel_agent_t var_log_t:dir { add_name create getattr open read remove_
 # the op dies "Permission denied" and the Manage → Logs panel renders empty
 # (the service swallowed the error). Persistent journal lives in /var/log/journal.
 allow cwhpanel_agent_t journalctl_exec_t:file { getattr open read map execute execute_no_trans };
-allow cwhpanel_agent_t var_log_t:file { append create getattr map open read write };
+allow cwhpanel_agent_t var_log_t:file { append create getattr map open read write setattr };
 allow cwhpanel_agent_t var_log_t:lnk_file { read getattr };
 allow cwhpanel_agent_t httpd_var_lib_t:file { getattr open read write create setattr unlink rename relabelfrom relabelto };
 allow cwhpanel_agent_t httpd_var_lib_t:lnk_file { read getattr create unlink rename setattr };
@@ -710,3 +717,11 @@ optional_policy(`
     dontaudit cwhpanel_agent_t sssd_var_lib_t:dir search;
     dontaudit cwhpanel_agent_t sssd_exec_t:file execute;
 ')
+
+allow cwhpanel_agent_t rpm_log_t:file unlink;
+allow cwhpanel_agent_t postfix_spool_t:file write;
+allow cwhpanel_agent_t sysfs_t:file { read open getattr };
+dontaudit cwhpanel_agent_t { pstore_t bpf_t configfs_t hugetlbfs_t tracefs_t dosfs_t binfmt_misc_fs_t }:dir getattr;
+dontaudit cwhpanel_agent_t { pstore_t bpf_t configfs_t hugetlbfs_t tracefs_t dosfs_t binfmt_misc_fs_t }:filesystem getattr;
+dontaudit cwhpanel_agent_t { rpm_t systemd_logind_t }:dbus send_msg;
+dontaudit postfix_local_t cwhpanel_account_t:dir search;
