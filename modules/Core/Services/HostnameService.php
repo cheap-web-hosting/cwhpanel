@@ -201,12 +201,20 @@ class HostnameService
         $dns = app(\Modules\Dns\Services\DnsService::class);
 
         $written = [];
+        $ns2Arg = ($ns2 !== '' && $ns2 !== $ns) ? $ns2 : null;
+        $created = false;
         try {
-            $dns->createZone($zone, $ns);
-            $written[] = "zone {$zone} (NS {$ns})";
+            $created = $dns->createZone($zone, $ns, $ns2Arg);
+            $written[] = $created ? "zone {$zone} (NS {$ns})" : "zone {$zone} (exists)";
         } catch (\Throwable $e) {
             // Already exists is fine — records below are idempotent replace-rrset.
             $written[] = "zone {$zone} (exists)";
+        }
+        if (!$created) {
+            // Re-assert the full server NS pair + SOA primary so an existing
+            // hostname zone converges too. Never use upsertRecord('NS') to add
+            // the second nameserver: it replaces the whole rrset and drops ns1.
+            $dns->setNameservers($zone, $ns, $ns2Arg);
         }
 
         $dns->upsertRecord($zone, $hostName, 'A', $ip4);
@@ -235,11 +243,6 @@ class HostnameService
         if ($dkim !== null) {
             $dns->upsertRecord($zone, $selector . '._domainkey.' . $zone, 'TXT', '"v=DKIM1; k=rsa; p=' . $dkim['pub'] . '"');
             $written[] = "{$selector}._domainkey.{$zone} TXT DKIM";
-        }
-
-        if ($ns2 !== '' && $ns2 !== $ns) {
-            $dns->upsertRecord($zone, $zone, 'NS', $ns2);
-            $written[] = "{$zone} NS {$ns2}";
         }
 
         // The host zone is server-level, not a customer's — it lives in pDNS
